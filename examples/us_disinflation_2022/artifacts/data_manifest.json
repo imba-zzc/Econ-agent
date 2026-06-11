@@ -1,0 +1,232 @@
+{
+  "question": "What drove U.S. disinflation since 2022: goods, shelter, or labor-market cooling?",
+  "case_id": "inflation_disinflation_2022",
+  "topic": "inflation",
+  "download_date": "2026-06-11",
+  "mode": "offline_sample",
+  "observation_start": "2021-01-01",
+  "observation_end": "2025-12-31",
+  "fallback_count": 0,
+  "fallback_events": [],
+  "series": {
+    "CPIAUCSL": {
+      "title": "Consumer Price Index for All Urban Consumers: All Items",
+      "units": "Index 1982-1984=100",
+      "frequency": "Monthly",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "provider": "sample",
+      "source": "offline_sample"
+    },
+    "CPILFESL": {
+      "title": "Consumer Price Index for All Urban Consumers: All Items Less Food and Energy",
+      "units": "Index 1982-1984=100",
+      "frequency": "Monthly",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "provider": "sample",
+      "source": "offline_sample"
+    },
+    "CUSR0000SAH1": {
+      "title": "Consumer Price Index for All Urban Consumers: Shelter",
+      "units": "Index 1982-1984=100",
+      "frequency": "Monthly",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "provider": "sample",
+      "source": "offline_sample"
+    },
+    "CUSR0000SACL1E": {
+      "title": "Consumer Price Index for All Urban Consumers: Commodities Less Food and Energy",
+      "units": "Index 1982-1984=100",
+      "frequency": "Monthly",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "provider": "sample",
+      "source": "offline_sample"
+    },
+    "UNRATE": {
+      "title": "Unemployment Rate",
+      "units": "Percent",
+      "frequency": "Monthly",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "provider": "sample",
+      "source": "offline_sample"
+    },
+    "CES0500000003": {
+      "title": "Average Hourly Earnings of All Employees, Total Private",
+      "units": "Dollars per Hour",
+      "frequency": "Monthly",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "provider": "sample",
+      "source": "offline_sample"
+    },
+    "MICH": {
+      "title": "University of Michigan: Inflation Expectation",
+      "units": "Percent",
+      "frequency": "Monthly",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "provider": "sample",
+      "source": "offline_sample"
+    },
+    "GSCPI": {
+      "title": "Global Supply Chain Pressure Index",
+      "units": "Standard deviations from average value",
+      "frequency": "Monthly",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "provider": "sample",
+      "source": "offline_sample"
+    }
+  },
+  "extra": {
+    "nkpc_pressure_decomposition": {
+      "model_family": "reduced_form_nkpc_proxy",
+      "equation": "pi_t = beta E_t[pi_(t+1)] + kappa mc_t + theta supply_t + residual_t",
+      "inflation": 3.5737077217613322,
+      "expected_inflation": 3.1,
+      "unemployment": 4.3,
+      "natural_unemployment_rate": 4.2,
+      "marginal_cost_proxy": -0.09999999999999964,
+      "supply_pressure_z": -0.7296992507033984,
+      "coefficients": {
+        "beta": 0.65,
+        "kappa": 0.25,
+        "theta": 0.35
+      },
+      "components": {
+        "expectations": 2.015,
+        "marginal_cost": -0.02499999999999991,
+        "supply_shock": -0.2553947377461894
+      },
+      "nkpc_pressure": 1.7346052622538108,
+      "residual": 1.8391024595075214,
+      "interpretation": "This is a disciplined NKPC-style proxy decomposition, not a structural NKPC estimate. It separates expectations, slack, and supply-pressure proxies before making inflation narratives."
+    },
+    "estimated_nkpc_parameters": {
+      "model_family": "estimated_reduced_form_nkpc",
+      "status": "estimated",
+      "equation": "pi_t = beta E_t[pi_(t+1)] + kappa mc_t + theta supply_t + epsilon_t",
+      "nobs": 4,
+      "aligned_dates": [
+        "2022-01-01",
+        "2023-01-01",
+        "2024-01-01",
+        "2025-01-01"
+      ],
+      "rows": [
+        {
+          "date": "2022-01-01",
+          "inflation": 6.034801925212863,
+          "expected_inflation": 4.9,
+          "marginal_cost_proxy": 0.20000000000000018,
+          "supply_pressure_z": 1.808385099569292
+        },
+        {
+          "date": "2023-01-01",
+          "inflation": 5.6913407821229,
+          "expected_inflation": 3.9,
+          "marginal_cost_proxy": 0.8000000000000003,
+          "supply_pressure_z": -0.41243870691931217
+        },
+        {
+          "date": "2024-01-01",
+          "inflation": 3.534852989758841,
+          "expected_inflation": 2.9,
+          "marginal_cost_proxy": 0.5,
+          "supply_pressure_z": -0.9676446585414632
+        },
+        {
+          "date": "2025-01-01",
+          "inflation": 3.5737077217613322,
+          "expected_inflation": 3.1,
+          "marginal_cost_proxy": 0.20000000000000018,
+          "supply_pressure_z": -0.7296992507033984
+        }
+      ],
+      "parameter_estimates": {
+        "beta_expectations": 1.0519414984863595,
+        "kappa_slack": 1.9851235215407959,
+        "theta_supply": 0.29069784299942686
+      },
+      "model": {
+        "nobs": 4,
+        "degrees_of_freedom": 1,
+        "coefficients": {
+          "x1": 1.0519414984863595,
+          "x2": 1.9851235215407959,
+          "x3": 0.29069784299942686
+        },
+        "linear_solver": "numpy_lstsq_svd",
+        "condition_number": 19.39374375417163,
+        "covariance_type": "hac_newey_west",
+        "hac_lags": 1,
+        "cluster_count": null,
+        "covariance_matrix": [
+          [
+            0.005504201664034761,
+            -0.04495922686663632,
+            -0.008974874348015747
+          ],
+          [
+            -0.0449592268666366,
+            0.3892841608966927,
+            0.06691881807520537
+          ],
+          [
+            -0.008974874348015456,
+            0.06691881807520243,
+            0.018812076903705056
+          ]
+        ],
+        "standard_errors": {
+          "x1": 0.07419030707602416,
+          "x2": 0.6239264066351838,
+          "x3": 0.13715712487401102
+        },
+        "confidence_intervals_95": {
+          "x1": [
+            0.9065284966173521,
+            1.197354500355367
+          ],
+          "x2": [
+            0.7622277645358355,
+            3.2080192785457564
+          ],
+          "x3": [
+            0.02186987824636527,
+            0.5595258077524885
+          ]
+        },
+        "t_statistics": {
+          "x1": 14.178961375755136,
+          "x2": 3.181662934009328,
+          "x3": 2.1194512736137794
+        },
+        "variance_inflation_factors": {
+          "x1": 0.24564755001498442,
+          "x2": 1.5375683343468216,
+          "x3": 1.9181206138132731
+        },
+        "diagnostic_flags": {
+          "serial_autocorrelation_risk": true,
+          "multicollinearity_risk": false,
+          "small_sample_degrees_of_freedom": true
+        },
+        "residual_variance": 0.08421589590140137,
+        "r_squared": 0.9843762643127445,
+        "durbin_watson": 3.2453273064853763,
+        "fitted": [
+          6.077231694648419,
+          5.570775618858523,
+          3.76189989135292,
+          3.4459213513980984
+        ],
+        "residuals": [
+          -0.04242976943555643,
+          0.12056516326437716,
+          -0.22704690159407903,
+          0.12778637036323381
+        ]
+      },
+      "flat_phillips_curve_signal": false,
+      "expectations_coefficient_gap_from_unit": 0.05194149848635954,
+      "interpretation": "This OLS layer estimates reduced-form NKPC coefficients in the available sample. It is a parameter-estimation diagnostic, not a structural NKPC without stronger expectation, slack, and shock identification."
+    }
+  }
+}

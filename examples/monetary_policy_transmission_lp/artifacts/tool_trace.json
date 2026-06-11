@@ -1,0 +1,394 @@
+[
+  {
+    "tool": "plan_research",
+    "status": "ok",
+    "plan": {
+      "case_id": "monetary_policy_transmission_lp",
+      "topic": "monetary_policy_transmission",
+      "required_series": [
+        "FEDFUNDS",
+        "MPHFISURP",
+        "GDPC1",
+        "UNRATE",
+        "BAA10Y",
+        "TOTLL"
+      ],
+      "required_tools": [
+        "local_projection_design",
+        "local_projection_iv_irf",
+        "structural_nk_dsge_solver",
+        "tvp_svar_stochastic_volatility_diagnostic",
+        "run_stationarity_test",
+        "run_ols",
+        "transmission_channel_diagnostics",
+        "make_line_chart"
+      ],
+      "required_caveats": [
+        "shock identification",
+        "small sample"
+      ],
+      "memo_slug": "monetary_policy_transmission_lp",
+      "task_type": "monetary_policy_transmission",
+      "suggested_methods": [
+        "local_projections",
+        "high_frequency_identification",
+        "proxy_svar",
+        "structural_nk_dsge_solver",
+        "tvp_svar_stochastic_volatility",
+        "rank_hank_channel_diagnostic"
+      ],
+      "planner_notes": []
+    }
+  },
+  {
+    "tool": "get_series",
+    "series_id": "FEDFUNDS",
+    "provider": "sample",
+    "status": "ok"
+  },
+  {
+    "tool": "get_series",
+    "series_id": "MPHFISURP",
+    "provider": "sample",
+    "status": "ok"
+  },
+  {
+    "tool": "get_series",
+    "series_id": "GDPC1",
+    "provider": "sample",
+    "status": "ok"
+  },
+  {
+    "tool": "get_series",
+    "series_id": "UNRATE",
+    "provider": "sample",
+    "status": "ok"
+  },
+  {
+    "tool": "get_series",
+    "series_id": "BAA10Y",
+    "provider": "sample",
+    "status": "ok"
+  },
+  {
+    "tool": "get_series",
+    "series_id": "TOTLL",
+    "provider": "sample",
+    "status": "ok"
+  },
+  {
+    "tool": "local_projection_inputs",
+    "status": "ok",
+    "aligned_dates": [
+      "2023-04-01",
+      "2023-07-01",
+      "2023-10-01",
+      "2024-01-01",
+      "2024-04-01",
+      "2024-07-01",
+      "2024-10-01",
+      "2025-01-01",
+      "2025-04-01"
+    ],
+    "outcome": "annualized_real_gdp_growth",
+    "shock": "quarterly_change_in_fed_funds_rate",
+    "instrument": "illustrative_high_frequency_monetary_policy_surprise",
+    "textual_instrument": "carry_forward_fomc_textual_surprise",
+    "controls": [
+      "lagged_real_gdp_growth",
+      "unemployment_rate"
+    ]
+  },
+  {
+    "tool": "textual_policy_surprise",
+    "status": "not_used",
+    "surprise_series_rows": 4,
+    "aligned_textual_iv_rows": 9
+  },
+  {
+    "tool": "run_stationarity_test",
+    "status": "ok",
+    "tests": {
+      "annualized_real_gdp_growth": "estimated",
+      "policy_rate_change": "estimated",
+      "high_frequency_policy_surprise": "estimated",
+      "fomc_textual_surprise": "estimated"
+    }
+  },
+  {
+    "tool": "transmission_channel_diagnostics",
+    "status": "ok",
+    "result": {
+      "model_family": "rank_hank_channel_diagnostic",
+      "rank_channel": {
+        "label": "intertemporal substitution channel",
+        "proxy": "policy-rate shock and real-rate movement",
+        "interpretation": "RANK emphasizes substitution through the real interest rate."
+      },
+      "hank_channels": {
+        "income_redistribution": {
+          "proxy": "unemployment and household cash-flow exposure",
+          "latest_unemployment": 4.3
+        },
+        "financial_accelerator": {
+          "proxy": "Baa corporate spread over 10-year Treasury",
+          "latest_credit_spread": 2.12,
+          "credit_spread_z": 0.5907361090190467,
+          "signal": true
+        },
+        "liquidity_constraint": {
+          "proxy": "bank loan growth",
+          "latest_lending_growth_yoy": 2.761982128350926,
+          "signal": false
+        }
+      },
+      "interpretation": "If credit spreads rise or lending growth weakens around tightening, the report should discuss HANK-style redistribution, balance-sheet, and liquidity channels in addition to the RANK intertemporal channel."
+    }
+  },
+  {
+    "tool": "structural_nk_dsge_solver",
+    "status": "ok",
+    "determinacy": {
+      "taylor_principle_metric": 1.55,
+      "determinate_proxy": true,
+      "condition": "phi_pi + ((1-beta)/kappa) * phi_x > 1",
+      "qz_bk_condition_satisfied": true
+    },
+    "qz_status": "estimated",
+    "qz_bk_condition_satisfied": true,
+    "impact_irf": {
+      "horizon": 0,
+      "output_gap": -0.4170201090763101,
+      "inflation": -0.08267651978017306,
+      "nominal_rate": 0.16686879144789632,
+      "policy_shock": 0.25
+    }
+  },
+  {
+    "tool": "tvp_svar_stochastic_volatility_diagnostic",
+    "status": "estimated_rolling_proxy",
+    "latest": {
+      "date": "2025-04-01",
+      "sample_start": "2024-04-01",
+      "sample_end": "2025-04-01",
+      "equations": {
+        "policy_rate_change": {
+          "intercept": -9.126297660314558,
+          "lag_coefficients": {
+            "L1_policy_rate_change": 2.2031300897460686,
+            "L1_real_gdp_growth": -0.7052990223325531,
+            "L1_credit_spread": 5.744857213107742
+          },
+          "residual_volatility": 0.07270383557655814,
+          "log_variance": -5.2427222737441666,
+          "r_squared": 0.9791830194252394
+        },
+        "real_gdp_growth": {
+          "intercept": -3.2800349942803018,
+          "lag_coefficients": {
+            "L1_policy_rate_change": 1.7157753511773495,
+            "L1_real_gdp_growth": -1.2784123854382874,
+            "L1_credit_spread": 4.757596138480995
+          },
+          "residual_volatility": 0.08036625667802341,
+          "log_variance": -5.0423217679048165,
+          "r_squared": 0.9611319974571534
+        },
+        "credit_spread": {
+          "intercept": 2.592382323793901,
+          "lag_coefficients": {
+            "L1_policy_rate_change": -0.8730866255943854,
+            "L1_real_gdp_growth": 0.40892035327806653,
+            "L1_credit_spread": -0.9363259826563162
+          },
+          "residual_volatility": 0.01438101830043649,
+          "log_variance": -8.48369223107202,
+          "r_squared": 0.996536944284034
+        }
+      }
+    }
+  },
+  {
+    "tool": "local_projection_iv_joint_confidence_bands",
+    "status": "estimated",
+    "method": "moving_block_bootstrap_sup_norm_joint_band",
+    "successful_replications": 100
+  },
+  {
+    "tool": "textual_surprise_local_projection_iv_irf",
+    "status": "ok",
+    "horizons": 3,
+    "weak_iv_horizons": [
+      1,
+      2,
+      3
+    ]
+  },
+  {
+    "tool": "local_projection_design",
+    "status": "ok",
+    "horizon": 1,
+    "rows": 8,
+    "regressors": [
+      "policy_rate_change",
+      "lagged_real_gdp_growth",
+      "unemployment_rate"
+    ]
+  },
+  {
+    "tool": "run_ols",
+    "status": "ok",
+    "horizon": 1,
+    "coefficient_policy_shock": 0.2608360558494538,
+    "standard_error_policy_shock": 0.779496931744161,
+    "ci95_policy_shock": [
+      -1.2669779303691018,
+      1.7886500420680094
+    ],
+    "nobs": 8,
+    "degrees_of_freedom": 4,
+    "covariance_type": "hac_newey_west",
+    "hac_lags": 1,
+    "durbin_watson": 2.3164367511730113,
+    "r_squared": 0.48192551115782767,
+    "linear_solver": "numpy_lstsq_svd",
+    "condition_number": 114.90720583474575,
+    "variance_inflation_factors": {
+      "x1": 3.0511785911123273,
+      "x2": 1.292610742537045,
+      "x3": 2.593997251028557
+    },
+    "diagnostic_flags": {
+      "serial_autocorrelation_risk": false,
+      "multicollinearity_risk": false,
+      "small_sample_degrees_of_freedom": true
+    }
+  },
+  {
+    "tool": "local_projection_iv_irf",
+    "status": "ok",
+    "horizon": 1,
+    "coefficient_iv": 0.7068629914148311,
+    "standard_error_iv": 1.0806590813008365,
+    "first_stage_f_statistic": 18.064216334264355,
+    "first_stage_f_p_value": 0.013155953309805603,
+    "weak_instrument_flag": false,
+    "anderson_rubin_p_value": 0.6133370642249669,
+    "covariance_type": "hac_newey_west",
+    "hac_lags": 1,
+    "durbin_watson": 2.41979217322673
+  },
+  {
+    "tool": "local_projection_design",
+    "status": "ok",
+    "horizon": 2,
+    "rows": 7,
+    "regressors": [
+      "policy_rate_change",
+      "lagged_real_gdp_growth",
+      "unemployment_rate"
+    ]
+  },
+  {
+    "tool": "run_ols",
+    "status": "ok",
+    "horizon": 2,
+    "coefficient_policy_shock": -0.12439374785158877,
+    "standard_error_policy_shock": 0.2152499582324975,
+    "ci95_policy_shock": [
+      -0.5462836659872838,
+      0.29749617028410635
+    ],
+    "nobs": 7,
+    "degrees_of_freedom": 3,
+    "covariance_type": "hac_newey_west",
+    "hac_lags": 2,
+    "durbin_watson": 2.9101068276339115,
+    "r_squared": 0.11103726795295188,
+    "linear_solver": "numpy_lstsq_svd",
+    "condition_number": 117.26162158306134,
+    "variance_inflation_factors": {
+      "x1": 2.8717119949139684,
+      "x2": 1.1024615201832206,
+      "x3": 2.7105504377524645
+    },
+    "diagnostic_flags": {
+      "serial_autocorrelation_risk": true,
+      "multicollinearity_risk": false,
+      "small_sample_degrees_of_freedom": true
+    }
+  },
+  {
+    "tool": "local_projection_iv_irf",
+    "status": "ok",
+    "horizon": 2,
+    "coefficient_iv": -0.22176552486830742,
+    "standard_error_iv": 0.2491412503499948,
+    "first_stage_f_statistic": 15.580224116685061,
+    "first_stage_f_p_value": 0.02899840638093384,
+    "weak_instrument_flag": false,
+    "anderson_rubin_p_value": 0.731079718475144,
+    "covariance_type": "hac_newey_west",
+    "hac_lags": 2,
+    "durbin_watson": 2.8387817624196052
+  },
+  {
+    "tool": "local_projection_design",
+    "status": "ok",
+    "horizon": 3,
+    "rows": 6,
+    "regressors": [
+      "policy_rate_change",
+      "lagged_real_gdp_growth",
+      "unemployment_rate"
+    ]
+  },
+  {
+    "tool": "run_ols",
+    "status": "ok",
+    "horizon": 3,
+    "coefficient_policy_shock": 1.3451323664916854,
+    "standard_error_policy_shock": 0.3379199455862529,
+    "ci95_policy_shock": [
+      0.6828092731426298,
+      2.007455459840741
+    ],
+    "nobs": 6,
+    "degrees_of_freedom": 2,
+    "covariance_type": "hac_newey_west",
+    "hac_lags": 3,
+    "durbin_watson": 3.1221680999151062,
+    "r_squared": 0.7995572717281363,
+    "linear_solver": "numpy_lstsq_svd",
+    "condition_number": 130.81603827261418,
+    "variance_inflation_factors": {
+      "x1": 3.0999652353199623,
+      "x2": 1.1176184794139472,
+      "x3": 2.954049161870911
+    },
+    "diagnostic_flags": {
+      "serial_autocorrelation_risk": true,
+      "multicollinearity_risk": false,
+      "small_sample_degrees_of_freedom": true
+    }
+  },
+  {
+    "tool": "local_projection_iv_irf",
+    "status": "ok",
+    "horizon": 3,
+    "coefficient_iv": 1.566200732017192,
+    "standard_error_iv": 0.1270381123681151,
+    "first_stage_f_statistic": 18.72655276343538,
+    "first_stage_f_p_value": 0.04947097878013506,
+    "weak_instrument_flag": false,
+    "anderson_rubin_p_value": 0.042653601339517615,
+    "covariance_type": "hac_newey_west",
+    "hac_lags": 3,
+    "durbin_watson": 2.8152849291146813
+  },
+  {
+    "tool": "make_line_chart",
+    "status": "ok",
+    "path": "examples\\monetary_policy_transmission_lp\\charts\\monetary_policy_transmission_lp.svg"
+  }
+]

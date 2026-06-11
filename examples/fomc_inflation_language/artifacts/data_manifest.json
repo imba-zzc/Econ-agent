@@ -1,0 +1,428 @@
+{
+  "question": "How did Fed inflation language change after 2021?",
+  "case_id": "fomc_inflation_language",
+  "topic": "monetary_policy",
+  "download_date": "2026-06-11",
+  "mode": "offline_policy_sample",
+  "observation_start": "2021-01-01",
+  "observation_end": "2025-12-31",
+  "fallback_count": 1,
+  "fallback_events": [
+    {
+      "tool": "finbert_policy_sentiment",
+      "status": "fallback",
+      "reason": "No module named 'transformers'",
+      "model": "yiyanghkust/finbert-tone"
+    }
+  ],
+  "series": {
+    "DGS2": {
+      "title": "Market Yield on U.S. Treasury Securities at 2-Year Constant Maturity",
+      "units": "Percent",
+      "frequency": "Daily",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "provider": "sample",
+      "source": "offline_sample"
+    }
+  },
+  "documents": [
+    {
+      "title": "FOMC statement, June 2021",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20210616a.htm",
+      "date": "2021-06-16",
+      "text": "Inflation has risen, largely reflecting transitory factors. Overall financial conditions remain accommodative."
+    },
+    {
+      "title": "FOMC statement, June 2022",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220615a.htm",
+      "date": "2022-06-15",
+      "text": "Inflation remains elevated, reflecting supply and demand imbalances, higher energy prices, and broader price pressures."
+    },
+    {
+      "title": "FOMC statement, June 2023",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230614a.htm",
+      "date": "2023-06-14",
+      "text": "Inflation remains elevated. The Committee remains highly attentive to inflation risks and labor market conditions."
+    },
+    {
+      "title": "FOMC statement, June 2024",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240612a.htm",
+      "date": "2024-06-12",
+      "text": "Inflation has eased over the past year but remains elevated. Job gains have remained strong, and the unemployment rate has remained low."
+    }
+  ],
+  "comparison": {
+    "terms": [
+      "inflation",
+      "elevated",
+      "labor",
+      "unemployment",
+      "risks"
+    ],
+    "documents": [
+      {
+        "title": "FOMC statement, June 2021",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20210616a.htm",
+        "counts": {
+          "inflation": 1,
+          "elevated": 0,
+          "labor": 0,
+          "unemployment": 0,
+          "risks": 0
+        },
+        "total": 1
+      },
+      {
+        "title": "FOMC statement, June 2022",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220615a.htm",
+        "counts": {
+          "inflation": 1,
+          "elevated": 1,
+          "labor": 0,
+          "unemployment": 0,
+          "risks": 0
+        },
+        "total": 2
+      },
+      {
+        "title": "FOMC statement, June 2023",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230614a.htm",
+        "counts": {
+          "inflation": 2,
+          "elevated": 1,
+          "labor": 1,
+          "unemployment": 0,
+          "risks": 1
+        },
+        "total": 5
+      },
+      {
+        "title": "FOMC statement, June 2024",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240612a.htm",
+        "counts": {
+          "inflation": 1,
+          "elevated": 1,
+          "labor": 0,
+          "unemployment": 1,
+          "risks": 0
+        },
+        "total": 3
+      }
+    ]
+  },
+  "hawkish_dovish_index": {
+    "documents": [
+      {
+        "title": "FOMC statement, June 2021",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20210616a.htm",
+        "date": "2021-06-16",
+        "hawkish_count": 1,
+        "dovish_count": 1,
+        "lexical_hawkish_index": 0.0,
+        "embedding_hawkish_index": null,
+        "hawkish_dovish_index": 0.0,
+        "method": "lexical_terms"
+      },
+      {
+        "title": "FOMC statement, June 2022",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220615a.htm",
+        "date": "2022-06-15",
+        "hawkish_count": 2,
+        "dovish_count": 0,
+        "lexical_hawkish_index": 1.0,
+        "embedding_hawkish_index": null,
+        "hawkish_dovish_index": 1.0,
+        "method": "lexical_terms"
+      },
+      {
+        "title": "FOMC statement, June 2023",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230614a.htm",
+        "date": "2023-06-14",
+        "hawkish_count": 3,
+        "dovish_count": 0,
+        "lexical_hawkish_index": 1.0,
+        "embedding_hawkish_index": null,
+        "hawkish_dovish_index": 1.0,
+        "method": "lexical_terms"
+      },
+      {
+        "title": "FOMC statement, June 2024",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240612a.htm",
+        "date": "2024-06-12",
+        "hawkish_count": 2,
+        "dovish_count": 1,
+        "lexical_hawkish_index": 0.3333333333333333,
+        "embedding_hawkish_index": null,
+        "hawkish_dovish_index": 0.3333333333333333,
+        "method": "lexical_terms"
+      }
+    ],
+    "shock_series": [
+      {
+        "date": "2021-06-16",
+        "value": 0.0,
+        "title": "FOMC statement, June 2021",
+        "method": "lexical_terms"
+      },
+      {
+        "date": "2022-06-15",
+        "value": 1.0,
+        "title": "FOMC statement, June 2022",
+        "method": "lexical_terms"
+      },
+      {
+        "date": "2023-06-14",
+        "value": 1.0,
+        "title": "FOMC statement, June 2023",
+        "method": "lexical_terms"
+      },
+      {
+        "date": "2024-06-12",
+        "value": 0.3333333333333333,
+        "title": "FOMC statement, June 2024",
+        "method": "lexical_terms"
+      }
+    ],
+    "lexical_terms": {
+      "hawkish": [
+        "inflation",
+        "inflationary",
+        "tightening",
+        "restrictive",
+        "overheating",
+        "elevated",
+        "firming",
+        "raise rates",
+        "higher rates",
+        "price stability",
+        "upside risks"
+      ],
+      "dovish": [
+        "unemployment",
+        "weakness",
+        "accommodative",
+        "easing",
+        "lower rates",
+        "downside risks",
+        "slack",
+        "support growth",
+        "maximum employment",
+        "softening",
+        "slowdown"
+      ]
+    },
+    "embedding": {
+      "requested": false,
+      "model_name": null,
+      "status": "not_used",
+      "issue": null
+    },
+    "interpretation": "Positive values are more hawkish and negative values are more dovish. The shock_series output can be aligned with macro outcomes for local projections, but causal use still requires an identification strategy."
+  },
+  "finbert_policy_sentiment": {
+    "documents": [
+      {
+        "title": "FOMC statement, June 2021",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20210616a.htm",
+        "date": "2021-06-16",
+        "probabilities": {
+          "hawkish": 0.5,
+          "dovish": 0.5,
+          "neutral": 0.0
+        },
+        "hawkish_dovish_index": 0.0,
+        "sentence_count": 2,
+        "method": "lexical_fallback"
+      },
+      {
+        "title": "FOMC statement, June 2022",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220615a.htm",
+        "date": "2022-06-15",
+        "probabilities": {
+          "hawkish": 1.0,
+          "dovish": 0.0,
+          "neutral": 0.0
+        },
+        "hawkish_dovish_index": 1.0,
+        "sentence_count": 1,
+        "method": "lexical_fallback"
+      },
+      {
+        "title": "FOMC statement, June 2023",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230614a.htm",
+        "date": "2023-06-14",
+        "probabilities": {
+          "hawkish": 1.0,
+          "dovish": 0.0,
+          "neutral": 0.0
+        },
+        "hawkish_dovish_index": 1.0,
+        "sentence_count": 2,
+        "method": "lexical_fallback"
+      },
+      {
+        "title": "FOMC statement, June 2024",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240612a.htm",
+        "date": "2024-06-12",
+        "probabilities": {
+          "hawkish": 0.5,
+          "dovish": 0.5,
+          "neutral": 0.0
+        },
+        "hawkish_dovish_index": 0.0,
+        "sentence_count": 2,
+        "method": "lexical_fallback"
+      }
+    ],
+    "shock_series": [
+      {
+        "date": "2021-06-16",
+        "value": 0.0,
+        "title": "FOMC statement, June 2021",
+        "method": "lexical_fallback"
+      },
+      {
+        "date": "2022-06-15",
+        "value": 1.0,
+        "title": "FOMC statement, June 2022",
+        "method": "lexical_fallback"
+      },
+      {
+        "date": "2023-06-14",
+        "value": 1.0,
+        "title": "FOMC statement, June 2023",
+        "method": "lexical_fallback"
+      },
+      {
+        "date": "2024-06-12",
+        "value": 0.0,
+        "title": "FOMC statement, June 2024",
+        "method": "lexical_fallback"
+      }
+    ],
+    "model": {
+      "requested": "yiyanghkust/finbert-tone",
+      "status": "fallback",
+      "issue": "No module named 'transformers'",
+      "label_mapping": {
+        "positive": "hawkish",
+        "negative": "dovish",
+        "neutral": "neutral"
+      }
+    },
+    "interpretation": "The output is a communication-sentiment measurement. Treating it as an IV requires a separate relevance, exogeneity, and exclusion argument."
+  },
+  "textual_policy_surprise": {
+    "documents": [
+      {
+        "title": "FOMC statement, June 2021",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20210616a.htm",
+        "date": "2021-06-16",
+        "cosine_similarity_to_previous": null,
+        "textual_surprise": 0.0,
+        "method": "lexical_term_vector"
+      },
+      {
+        "title": "FOMC statement, June 2022",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220615a.htm",
+        "date": "2022-06-15",
+        "cosine_similarity_to_previous": 0.4999999999999999,
+        "textual_surprise": 0.5000000000000001,
+        "method": "lexical_term_vector"
+      },
+      {
+        "title": "FOMC statement, June 2023",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230614a.htm",
+        "date": "2023-06-14",
+        "cosine_similarity_to_previous": 0.9486832980505138,
+        "textual_surprise": 0.05131670194948623,
+        "method": "lexical_term_vector"
+      },
+      {
+        "title": "FOMC statement, June 2024",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240612a.htm",
+        "date": "2024-06-12",
+        "cosine_similarity_to_previous": 0.7745966692414834,
+        "textual_surprise": 0.2254033307585166,
+        "method": "lexical_term_vector"
+      }
+    ],
+    "surprise_series": [
+      {
+        "date": "2021-06-16",
+        "value": 0.0,
+        "title": "FOMC statement, June 2021",
+        "method": "lexical_term_vector"
+      },
+      {
+        "date": "2022-06-15",
+        "value": 0.5000000000000001,
+        "title": "FOMC statement, June 2022",
+        "method": "lexical_term_vector"
+      },
+      {
+        "date": "2023-06-14",
+        "value": 0.05131670194948623,
+        "title": "FOMC statement, June 2023",
+        "method": "lexical_term_vector"
+      },
+      {
+        "date": "2024-06-12",
+        "value": 0.2254033307585166,
+        "title": "FOMC statement, June 2024",
+        "method": "lexical_term_vector"
+      }
+    ],
+    "embedding": {
+      "requested": false,
+      "model_name": null,
+      "status": "not_used",
+      "issue": null
+    },
+    "interpretation": "Textual surprise is the cosine distance from the previous policy document. It can be aligned as an external instrument for LP-IV, but causal interpretation requires an exclusion restriction."
+  },
+  "communication_market_expectations_gap": {
+    "model_family": "communication_market_expectations_gap",
+    "status": "estimated",
+    "rows": [
+      {
+        "date": "2022-06-15",
+        "communication_index": 1.0,
+        "market_expectation_value": 3.2,
+        "market_expectation_change": 3.04,
+        "communication_z": 0.7071067811865475,
+        "market_expectation_change_z": 1.23684652553473,
+        "communication_minus_market_z": -0.5297397443481826
+      },
+      {
+        "date": "2023-06-14",
+        "communication_index": 1.0,
+        "market_expectation_value": 4.7,
+        "market_expectation_change": 1.5,
+        "communication_z": 0.7071067811865475,
+        "market_expectation_change_z": -0.024573109778835717,
+        "communication_minus_market_z": 0.7316798909653832
+      },
+      {
+        "date": "2024-06-12",
+        "communication_index": 0.3333333333333333,
+        "market_expectation_value": 4.75,
+        "market_expectation_change": 0.04999999999999982,
+        "communication_z": -1.414213562373095,
+        "market_expectation_change_z": -1.2122734157558945,
+        "communication_minus_market_z": -0.2019401466172004
+      }
+    ],
+    "latest": {
+      "date": "2024-06-12",
+      "communication_index": 0.3333333333333333,
+      "market_expectation_value": 4.75,
+      "market_expectation_change": 0.04999999999999982,
+      "communication_z": -1.414213562373095,
+      "market_expectation_change_z": -1.2122734157558945,
+      "communication_minus_market_z": -0.2019401466172004
+    },
+    "correlation": 0.8572067529331718,
+    "interpretation": "A positive communication-minus-market gap means official language is more hawkish than recent market-pricing changes; a negative gap means markets moved more hawkishly than the communication index."
+  }
+}

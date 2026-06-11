@@ -1,0 +1,43 @@
+{
+  "question": "Did payroll revisions change the 2023 labor-market narrative?",
+  "case_id": "payroll_revisions_2023",
+  "topic": "data_revisions",
+  "download_date": "2026-06-11",
+  "mode": "offline_sample_vintage",
+  "observation_start": "2021-01-01",
+  "observation_end": "2025-12-31",
+  "fallback_count": 0,
+  "fallback_events": [],
+  "series": {
+    "PAYEMS_latest": {
+      "title": "All Employees, Total Nonfarm",
+      "units": "Thousands of Persons",
+      "frequency": "Monthly",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "provider": "sample",
+      "source": "offline_sample"
+    },
+    "PAYEMS_vintage_2023-07-01": {
+      "title": "All Employees, Total Nonfarm",
+      "units": "Thousands of Persons",
+      "frequency": "Monthly",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "provider": "sample",
+      "source": "offline_sample_vintage:2023-07-01"
+    },
+    "PAYEMS_vintage_2024-04-01": {
+      "title": "All Employees, Total Nonfarm",
+      "units": "Thousands of Persons",
+      "frequency": "Monthly",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "provider": "sample",
+      "source": "offline_sample_vintage:2024-04-01"
+    }
+  },
+  "extra": {
+    "vintage_dates": [
+      "2023-07-01",
+      "2024-04-01"
+    ]
+  }
+}

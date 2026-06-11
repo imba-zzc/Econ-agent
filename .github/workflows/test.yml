@@ -1,0 +1,57 @@
+name: Test
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install package
+        run: python -m pip install -e ".[dev]"
+      - name: Compile Python modules
+        run: |
+          python -m py_compile \
+            app/run_macro_agent.py \
+            evals/run_eval.py \
+            evals/run_numeric_eval.py \
+            evals/run_method_selection_eval.py \
+            evals/run_planner_eval.py \
+            evals/generate_eval_report.py \
+            scripts/run_replication_case.py \
+            scripts/generate_method_registry.py \
+            scripts/validate_artifact_schemas.py \
+            src/econ_mcp_server/research_registry.py \
+            src/econ_mcp_server/models.py \
+            src/econ_mcp_server/transforms.py \
+            src/econ_mcp_server/server.py \
+            src/econ_mcp_server/workflows/macro_research.py
+      - name: Run unit tests
+        run: python -m unittest discover -s tests
+      - name: Run example evals
+        run: python evals/run_eval.py
+      - name: Run numeric artifact evals
+        run: python evals/run_numeric_eval.py
+      - name: Run method-selection evals
+        run: python evals/run_method_selection_eval.py
+      - name: Run planner task evals
+        run: python evals/run_planner_eval.py
+      - name: Validate artifact schemas
+        run: python scripts/validate_artifact_schemas.py
+      - name: Run replication scaffold
+        run: python scripts/run_replication_case.py --output-dir outputs/replication_monetary_transmission
+      - name: Generate method registry table
+        run: python scripts/generate_method_registry.py
+      - name: Generate evaluation report
+        run: python evals/generate_eval_report.py
+      - name: Check generated docs are current
+        run: git diff --exit-code docs/eval_report.md docs/method_registry.md
+      - name: Check demo JavaScript
+        run: node scripts/check_demo_js.cjs

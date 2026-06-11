@@ -1,0 +1,3056 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Macro AI Lab Demo</title>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f7f9;
+        --panel: #ffffff;
+        --panel-soft: #f0f4f7;
+        --ink: #1b2430;
+        --muted: #647181;
+        --line: #d9e0e7;
+        --blue: #2563eb;
+        --green: #0f8b6f;
+        --red: #c2414b;
+        --amber: #b7791f;
+        --purple: #6d4aff;
+        --shadow: 0 12px 32px rgba(19, 31, 45, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        font-size: 15px;
+        line-height: 1.45;
+      }
+
+      button,
+      textarea {
+        font: inherit;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 64px;
+        padding: 0 28px;
+        background: rgba(255, 255, 255, 0.92);
+        border-bottom: 1px solid var(--line);
+        backdrop-filter: blur(14px);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+
+      .mark {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        color: #ffffff;
+        background: var(--ink);
+        border-radius: 8px;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 18px;
+        line-height: 1.1;
+      }
+
+      .brand p {
+        margin: 2px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .segmented,
+      .tabs {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px;
+        background: var(--panel-soft);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+
+      .segment,
+      .tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 34px;
+        padding: 0 12px;
+        color: var(--muted);
+        background: transparent;
+        border: 0;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+
+      .segment.active,
+      .tab.active {
+        color: var(--ink);
+        background: #ffffff;
+        box-shadow: 0 1px 3px rgba(20, 31, 45, 0.12);
+      }
+
+      .icon-button,
+      .primary-button,
+      .secondary-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 38px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .primary-button {
+        padding: 0 16px;
+        color: #ffffff;
+        background: var(--blue);
+        border: 1px solid var(--blue);
+      }
+
+      .secondary-button {
+        padding: 0 13px;
+        color: var(--ink);
+        background: #ffffff;
+        border: 1px solid var(--line);
+      }
+
+      .icon-button {
+        width: 38px;
+        color: var(--ink);
+        background: #ffffff;
+        border: 1px solid var(--line);
+      }
+
+      .shell {
+        display: grid;
+        grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+        gap: 18px;
+        width: min(1440px, calc(100% - 40px));
+        margin: 20px auto;
+      }
+
+      .left-rail,
+      .workbench {
+        min-width: 0;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+      }
+
+      .panel + .panel {
+        margin-top: 16px;
+      }
+
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        min-height: 54px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .panel-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        font-weight: 700;
+      }
+
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 28px;
+        padding: 0 10px;
+        color: var(--green);
+        background: #e8f7f2;
+        border: 1px solid #bfe7d8;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .body {
+        padding: 16px;
+      }
+
+      .query-label,
+      .field-label {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 320px;
+        max-height: 720px;
+        resize: vertical;
+        padding: 12px;
+        color: var(--ink);
+        background: #fbfcfd;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        outline: none;
+        line-height: 1.5;
+      }
+
+      textarea:focus {
+        border-color: var(--blue);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+      }
+
+      select {
+        width: 100%;
+        min-height: 40px;
+        padding: 0 12px;
+        color: var(--ink);
+        background: #fbfcfd;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        outline: none;
+      }
+
+      select:focus {
+        border-color: var(--blue);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+      }
+
+      .input-meta {
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 12px;
+        text-align: right;
+      }
+
+      .field-block + .field-block {
+        margin-top: 12px;
+      }
+
+      .button-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 12px;
+      }
+
+      .trace {
+        display: grid;
+        gap: 10px;
+      }
+
+      .trace-step {
+        display: grid;
+        grid-template-columns: 30px minmax(0, 1fr);
+        gap: 10px;
+        padding: 10px;
+        background: #fbfcfd;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+
+      .step-icon {
+        display: grid;
+        width: 30px;
+        height: 30px;
+        place-items: center;
+        color: var(--muted);
+        background: #eef2f6;
+        border-radius: 8px;
+      }
+
+      .trace-step.done .step-icon {
+        color: #ffffff;
+        background: var(--green);
+      }
+
+      .trace-step.running .step-icon {
+        color: #ffffff;
+        background: var(--blue);
+      }
+
+      .step-title {
+        margin: 0;
+        font-weight: 700;
+      }
+
+      .step-meta {
+        margin: 2px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .decision-list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .decision-list div {
+        padding: 10px;
+        background: #fbfcfd;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+
+      .decision-list span {
+        display: block;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+
+      .decision-list strong {
+        display: block;
+        margin-top: 5px;
+        font-size: 13px;
+      }
+
+      .metric-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .metric {
+        padding: 14px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+
+      .metric span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+
+      .metric strong {
+        display: block;
+        margin-top: 7px;
+        font-size: 22px;
+      }
+
+      .workspace-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+
+      .workspace-header h2 {
+        margin: 0;
+        font-size: 20px;
+      }
+
+      .workspace-header p {
+        margin: 2px 0 0;
+        color: var(--muted);
+      }
+
+      .tab-panels {
+        min-height: 620px;
+      }
+
+      .tab-panel {
+        display: none;
+      }
+
+      .tab-panel.active {
+        display: block;
+      }
+
+      .memo {
+        padding: 4px 2px;
+      }
+
+      .memo h3 {
+        margin: 0 0 12px;
+        font-size: 22px;
+      }
+
+      .memo h4 {
+        margin: 24px 0 8px;
+        font-size: 14px;
+        text-transform: uppercase;
+      }
+
+      .memo p,
+      .memo li {
+        color: #2e3a48;
+      }
+
+      .memo ul {
+        margin: 8px 0 0;
+        padding-left: 20px;
+      }
+
+      .chart-wrap {
+        padding: 14px;
+        background: #fbfcfd;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: auto;
+      }
+
+      .chart-title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 8px;
+      }
+
+      .chart-title-row h3 {
+        margin: 0;
+        font-size: 16px;
+      }
+
+      .chart-title-row span {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .chart {
+        display: block;
+        width: 100%;
+        min-width: 640px;
+        max-height: 430px;
+      }
+
+      .artifact-list,
+      .eval-list,
+      .method-grid,
+      .planner-map {
+        display: grid;
+        gap: 12px;
+      }
+
+      .artifact,
+      .eval-row {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr) auto;
+        gap: 12px;
+        align-items: center;
+        padding: 12px;
+        background: #fbfcfd;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+
+      .artifact-icon,
+      .eval-icon {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        color: var(--blue);
+        background: #eaf0ff;
+        border-radius: 8px;
+      }
+
+      .artifact strong,
+      .eval-row strong {
+        display: block;
+      }
+
+      .artifact span,
+      .eval-row span {
+        display: block;
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .planner-map {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        margin-bottom: 14px;
+      }
+
+      .planner-node {
+        min-height: 92px;
+        padding: 12px;
+        background: #fbfcfd;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+
+      .planner-node span,
+      .method-card p,
+      .method-meta {
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      .planner-node strong {
+        display: block;
+        margin-top: 4px;
+      }
+
+      .method-summary {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .method-grid {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      }
+
+      .method-card {
+        display: grid;
+        gap: 8px;
+        padding: 14px;
+        background: #fbfcfd;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+
+      .method-card h3 {
+        margin: 0;
+        font-size: 15px;
+      }
+
+      .method-card p {
+        margin: 0;
+      }
+
+      .method-card footer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .status-chip {
+        display: inline-flex;
+        align-items: center;
+        min-height: 24px;
+        padding: 0 8px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .status-chip.implemented {
+        color: #075e46;
+        background: #dcf5ea;
+        border: 1px solid #b7e5d4;
+      }
+
+      .status-chip.scaffold {
+        color: #6b4a00;
+        background: #fff3cf;
+        border: 1px solid #f0d57a;
+      }
+
+      .status-chip.reference {
+        color: #334155;
+        background: #edf1f6;
+        border: 1px solid #d3dbe5;
+      }
+
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        min-height: 26px;
+        padding: 0 9px;
+        color: var(--ink);
+        background: #eef2f6;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .code-block {
+        margin: 0;
+        padding: 14px;
+        color: #d7e2ff;
+        background: #182233;
+        border-radius: 8px;
+        overflow: auto;
+        font: 13px/1.55 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+      }
+
+      .artifact-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      [data-lang="zh"] .en,
+      [data-lang="en"] .zh {
+        display: none;
+      }
+
+      @media (max-width: 980px) {
+        .shell {
+          grid-template-columns: 1fr;
+          width: min(100% - 24px, 760px);
+        }
+
+        .topbar {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 12px;
+          padding: 14px 16px;
+        }
+
+        .actions {
+          width: 100%;
+          justify-content: space-between;
+        }
+
+        .metric-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .planner-map {
+          grid-template-columns: 1fr;
+        }
+
+        .workspace-header {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .tabs {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          width: 100%;
+        }
+
+        .tab {
+          justify-content: center;
+        }
+
+        .artifact,
+        .eval-row {
+          grid-template-columns: 34px minmax(0, 1fr);
+        }
+
+        .artifact .tag,
+        .eval-row .tag {
+          grid-column: 2;
+          justify-self: start;
+        }
+      }
+    </style>
+  </head>
+  <body data-lang="en">
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark"><i data-lucide="line-chart"></i></div>
+        <div>
+          <h1>Macro AI Lab</h1>
+          <p class="en">MCP + Skill research agent demo</p>
+          <p class="zh">MCP + Skill 宏观研究 agent 演示</p>
+        </div>
+      </div>
+      <div class="actions">
+        <div class="segmented" aria-label="Language">
+          <button class="segment active" type="button" data-language="en">EN</button>
+          <button class="segment" type="button" data-language="zh">中文</button>
+        </div>
+        <a class="secondary-button" href="../README.md" title="Open README">
+          <i data-lucide="book-open"></i>
+          <span>README</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="shell">
+      <aside class="left-rail">
+        <section class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <i data-lucide="search"></i>
+              <span class="en">Research Request</span>
+              <span class="zh">研究问题</span>
+            </div>
+            <span class="status" id="runStatus">
+              <i data-lucide="check-circle"></i>
+              <span class="en">Ready</span>
+              <span class="zh">就绪</span>
+            </span>
+          </div>
+          <div class="body">
+            <div class="field-block">
+              <label class="query-label en" for="caseSelect">Example Topic</label>
+              <label class="query-label zh" for="caseSelect">示例主题</label>
+              <select id="caseSelect">
+                <option value="inflation_disinflation_2022">U.S. disinflation drivers</option>
+                <option value="payroll_revisions_2023">Payroll revisions and vintage data</option>
+                <option value="fomc_inflation_language">FOMC language and market expectations</option>
+                <option value="recession_risk_dashboard">Recession risk dashboard</option>
+                <option value="gdp_nowcast_activity">GDP nowcast-style activity</option>
+                <option value="monetary_policy_rule_gap">Policy rule gap</option>
+                <option value="monetary_policy_transmission_lp">Monetary transmission LP</option>
+              </select>
+            </div>
+            <div class="field-block">
+              <label class="query-label en" for="question">Research Brief</label>
+              <label class="query-label zh" for="question">研究简报</label>
+              <textarea id="question"></textarea>
+              <div class="input-meta" id="questionMeta">0 chars</div>
+            </div>
+            <div class="button-row">
+              <button class="primary-button" id="runDemo" type="button" title="Run demo trace">
+                <i data-lucide="play"></i>
+                <span class="en">Run Demo</span>
+                <span class="zh">运行演示</span>
+              </button>
+              <button class="secondary-button" id="resetDemo" type="button" title="Reset trace">
+                <i data-lucide="rotate-ccw"></i>
+                <span class="en">Reset</span>
+                <span class="zh">重置</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <i data-lucide="brain"></i>
+              <span class="en">Agent Decision</span>
+              <span class="zh">Agent 决策</span>
+            </div>
+          </div>
+          <div class="body decision-list">
+            <div>
+              <span class="en">Selected workflow</span>
+              <span class="zh">选择的工作流</span>
+              <strong id="decisionWorkflow">Inflation decomposition</strong>
+            </div>
+            <div>
+              <span class="en">Method</span>
+              <span class="zh">方法</span>
+              <strong id="decisionMethod">CPI component decomposition</strong>
+            </div>
+            <div>
+              <span class="en">Core inputs</span>
+              <span class="zh">核心输入</span>
+              <strong id="decisionInputs">CPILFESL, CUSR0000SAH1, CUSR0000SACL1E</strong>
+            </div>
+            <div>
+              <span class="en">Planner path</span>
+              <span class="zh">规划路径</span>
+              <strong id="decisionPlannerPath">Brief -> method family -> data -> caveats -> memo</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <i data-lucide="workflow"></i>
+              <span class="en">Tool Trace</span>
+              <span class="zh">工具轨迹</span>
+            </div>
+          </div>
+          <div class="body trace" id="trace">
+            <div class="trace-step done">
+              <div class="step-icon"><i data-lucide="check"></i></div>
+              <div>
+                <p class="step-title">macro-research skill</p>
+                <p class="step-meta en">Classify topic and select inflation playbook.</p>
+                <p class="step-meta zh">识别主题并选择通胀研究流程。</p>
+              </div>
+            </div>
+            <div class="trace-step done">
+              <div class="step-icon"><i data-lucide="check"></i></div>
+              <div>
+                <p class="step-title">fred_get_series</p>
+                <p class="step-meta">CPIAUCSL, CPILFESL, CUSR0000SAH1, CUSR0000SACL1E</p>
+              </div>
+            </div>
+            <div class="trace-step done">
+              <div class="step-icon"><i data-lucide="check"></i></div>
+              <div>
+                <p class="step-title">compute_yoy + compute_mom_annualized</p>
+                <p class="step-meta en">Transform levels into comparable inflation rates.</p>
+                <p class="step-meta zh">把价格指数转换成可比较的通胀率。</p>
+              </div>
+            </div>
+            <div class="trace-step done">
+              <div class="step-icon"><i data-lucide="check"></i></div>
+              <div>
+                <p class="step-title">make_line_chart</p>
+                <p class="step-meta en">Generate chart artifact for the memo.</p>
+                <p class="step-meta zh">生成 memo 使用的图表 artifact。</p>
+              </div>
+            </div>
+            <div class="trace-step done">
+              <div class="step-icon"><i data-lucide="check"></i></div>
+              <div>
+                <p class="step-title">save_research_artifact</p>
+                <p class="step-meta en">Save memo, manifest, chart, and tool trace.</p>
+                <p class="step-meta zh">保存 memo、manifest、图表和工具轨迹。</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <section class="workbench">
+        <div class="workspace-header">
+          <div>
+            <h2 class="en">Research Workspace</h2>
+            <h2 class="zh">研究工作台</h2>
+            <p class="en">Example output for a macro research agent connected to the Econ MCP server.</p>
+            <p class="zh">连接 Econ MCP server 后，宏观研究 agent 的示例输出。</p>
+          </div>
+          <div class="tabs" role="tablist">
+            <button class="tab active" type="button" data-tab="memo" title="Memo">
+              <i data-lucide="file-text"></i>
+              <span class="en">Memo</span>
+              <span class="zh">备忘录</span>
+            </button>
+            <button class="tab" type="button" data-tab="charts" title="Charts">
+              <i data-lucide="chart-no-axes-combined"></i>
+              <span class="en">Charts</span>
+              <span class="zh">图表</span>
+            </button>
+            <button class="tab" type="button" data-tab="artifacts" title="Artifacts">
+              <i data-lucide="folder-kanban"></i>
+              <span class="en">Artifacts</span>
+              <span class="zh">产物</span>
+            </button>
+            <button class="tab" type="button" data-tab="evals" title="Evals">
+              <i data-lucide="shield-check"></i>
+              <span class="en">Evals</span>
+              <span class="zh">评估</span>
+            </button>
+            <button class="tab" type="button" data-tab="methods" title="Methods">
+              <i data-lucide="library"></i>
+              <span class="en">Methods</span>
+              <span class="zh">方法库</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric">
+            <span class="en">Series</span>
+            <span class="zh">序列</span>
+            <strong>6</strong>
+          </div>
+          <div class="metric">
+            <span class="en">Tools Called</span>
+            <span class="zh">工具调用</span>
+            <strong>9</strong>
+          </div>
+          <div class="metric">
+            <span class="en">Artifacts</span>
+            <span class="zh">输出产物</span>
+            <strong>4</strong>
+          </div>
+        </div>
+
+        <section class="panel" style="margin-top: 16px">
+          <div class="body tab-panels">
+            <article class="tab-panel active" id="memo">
+              <div class="chart-title-row">
+                <span class="artifact-status" id="artifactStatus">
+                  <i data-lucide="database"></i>
+                  <span class="en">Using embedded fallback content</span>
+                  <span class="zh">正在使用内置备用内容</span>
+                </span>
+                <button class="secondary-button" id="loadArtifacts" type="button" title="Load generated artifacts">
+                  <i data-lucide="refresh-cw"></i>
+                  <span class="en">Load Artifacts</span>
+                  <span class="zh">读取产物</span>
+                </button>
+              </div>
+              <div class="memo" id="memoContent">
+                <h3 class="en">U.S. Disinflation Since 2022: Goods First, Shelter Later</h3>
+                <h3 class="zh">2022 年以来美国通胀下行：商品先行，住房滞后</h3>
+
+                <h4 class="en">Bottom Line</h4>
+                <h4 class="zh">核心结论</h4>
+                <p class="en">
+                  The decline in U.S. inflation since 2022 appears goods-led at first, with shelter
+                  inflation slower to adjust. Labor-market cooling is consistent with lower services
+                  pressure, but this workflow treats it as supporting evidence rather than causal
+                  identification.
+                </p>
+                <p class="zh">
+                  2022 年以来美国通胀下行首先更像是由商品价格降温推动，住房通胀调整较慢。劳动力市场降温与服务通胀压力下降相一致，但这里把它视为辅助证据，而不是因果识别。
+                </p>
+
+                <h4 class="en">Data Used</h4>
+                <h4 class="zh">使用数据</h4>
+                <ul>
+                  <li>CPIAUCSL, CPILFESL, CUSR0000SAH1, CUSR0000SACL1E</li>
+                  <li>UNRATE, CES0500000003</li>
+                  <li class="en">Transformations: year-over-year percent change and monthly annualized rates.</li>
+                  <li class="zh">转换：同比增速和月度环比年化增速。</li>
+                </ul>
+
+                <h4 class="en">Evidence</h4>
+                <h4 class="zh">证据</h4>
+                <ul>
+                  <li class="en">Core goods inflation moves down earlier and faster than shelter.</li>
+                  <li class="zh">核心商品通胀比住房通胀更早、更快地下行。</li>
+                  <li class="en">Shelter remains a lagged component and can keep core inflation sticky.</li>
+                  <li class="zh">住房通胀具有滞后性，可能使核心通胀保持粘性。</li>
+                  <li class="en">Wage and unemployment indicators provide context for services pressure.</li>
+                  <li class="zh">工资和失业率指标为服务通胀压力提供背景信息。</li>
+                </ul>
+
+                <h4 class="en">Caveats</h4>
+                <h4 class="zh">限制</h4>
+                <ul>
+                  <li class="en">CPI shelter lags market rents.</li>
+                  <li class="zh">CPI 住房分项滞后于市场租金。</li>
+                  <li class="en">The chart is an illustrative artifact for the demo page.</li>
+                  <li class="zh">当前图表是演示页面中的示意性 artifact。</li>
+                  <li class="en">Correlation between labor cooling and disinflation is not causal identification.</li>
+                  <li class="zh">劳动力市场降温与通胀下行的相关性不等于因果识别。</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="tab-panel" id="charts">
+              <div class="chart-wrap">
+                <div class="chart-title-row">
+                  <div>
+                    <h3 class="en" id="chartTitleEn">Inflation Components, YoY Percent Change</h3>
+                    <h3 class="zh" id="chartTitleZh">通胀分项，同比百分比变化</h3>
+                    <span id="chartArtifactLabel">Demo artifact: outputs/charts/inflation_components.svg</span>
+                  </div>
+                  <span class="tag">SVG</span>
+                </div>
+                <div id="chartContent">
+                <svg class="chart" viewBox="0 0 900 430" role="img" aria-label="Inflation components chart">
+                  <rect width="900" height="430" fill="#ffffff"></rect>
+                  <line x1="70" y1="350" x2="860" y2="350" stroke="#384252" stroke-width="1"></line>
+                  <line x1="70" y1="50" x2="70" y2="350" stroke="#384252" stroke-width="1"></line>
+                  <g stroke="#dbe2ea" stroke-width="1">
+                    <line x1="70" y1="290" x2="860" y2="290"></line>
+                    <line x1="70" y1="230" x2="860" y2="230"></line>
+                    <line x1="70" y1="170" x2="860" y2="170"></line>
+                    <line x1="70" y1="110" x2="860" y2="110"></line>
+                  </g>
+                  <g fill="#5c6877" font-family="Arial, sans-serif" font-size="12">
+                    <text x="26" y="354">0</text>
+                    <text x="26" y="294">2</text>
+                    <text x="26" y="234">4</text>
+                    <text x="26" y="174">6</text>
+                    <text x="26" y="114">8</text>
+                    <text x="70" y="384">2021</text>
+                    <text x="266" y="384">2022</text>
+                    <text x="464" y="384">2023</text>
+                    <text x="662" y="384">2024</text>
+                    <text x="815" y="384">2025</text>
+                  </g>
+                  <polyline
+                    fill="none"
+                    stroke="#2563eb"
+                    stroke-width="4"
+                    points="70,252 170,222 270,140 370,118 470,162 570,210 670,238 770,256 850,260"
+                  ></polyline>
+                  <polyline
+                    fill="none"
+                    stroke="#c2414b"
+                    stroke-width="4"
+                    points="70,300 170,236 270,126 370,98 470,150 570,250 670,314 770,326 850,320"
+                  ></polyline>
+                  <polyline
+                    fill="none"
+                    stroke="#0f8b6f"
+                    stroke-width="4"
+                    points="70,288 170,262 270,210 370,168 470,126 570,112 670,132 770,172 850,206"
+                  ></polyline>
+                  <g font-family="Arial, sans-serif" font-size="13" fill="#1b2430">
+                    <rect x="600" y="58" width="208" height="86" rx="8" fill="#ffffff" stroke="#d9e0e7"></rect>
+                    <line x1="618" y1="82" x2="650" y2="82" stroke="#2563eb" stroke-width="4"></line>
+                    <text x="660" y="86">Core CPI</text>
+                    <line x1="618" y1="108" x2="650" y2="108" stroke="#c2414b" stroke-width="4"></line>
+                    <text x="660" y="112">Core goods</text>
+                    <line x1="618" y1="134" x2="650" y2="134" stroke="#0f8b6f" stroke-width="4"></line>
+                    <text x="660" y="138">Shelter</text>
+                  </g>
+                </svg>
+                </div>
+              </div>
+            </article>
+
+            <article class="tab-panel" id="artifacts">
+              <div class="artifact-list">
+                <div class="artifact">
+                  <div class="artifact-icon"><i data-lucide="file-text"></i></div>
+                  <div>
+                    <strong>outputs/memos/us_disinflation_2022.md</strong>
+                    <span class="en">Evidence-grounded research memo.</span>
+                    <span class="zh">有证据支撑的研究 memo。</span>
+                  </div>
+                  <span class="tag">memo</span>
+                </div>
+                <div class="artifact">
+                  <div class="artifact-icon"><i data-lucide="chart-line"></i></div>
+                  <div>
+                    <strong>outputs/charts/inflation_components.svg</strong>
+                    <span class="en">Chart artifact generated by the MCP server.</span>
+                    <span class="zh">由 MCP server 生成的图表 artifact。</span>
+                  </div>
+                  <span class="tag">chart</span>
+                </div>
+                <div class="artifact">
+                  <div class="artifact-icon"><i data-lucide="database"></i></div>
+                  <div>
+                    <strong>outputs/artifacts/data_manifest.json</strong>
+                    <span class="en">Series IDs, units, frequency, and download metadata.</span>
+                    <span class="zh">序列 ID、单位、频率和下载元数据。</span>
+                  </div>
+                  <span class="tag">manifest</span>
+                </div>
+                <div class="artifact">
+                  <div class="artifact-icon"><i data-lucide="list-tree"></i></div>
+                  <div>
+                    <strong>outputs/artifacts/tool_trace.json</strong>
+                    <span class="en">Ordered tool calls for reproducibility.</span>
+                    <span class="zh">用于复现的有序工具调用记录。</span>
+                  </div>
+                  <span class="tag">trace</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="tab-panel" id="evals">
+              <div class="eval-list">
+                <div class="eval-row">
+                  <div class="eval-icon"><i data-lucide="check"></i></div>
+                  <div>
+                    <strong class="en">Data correctness</strong>
+                    <strong class="zh">数据正确性</strong>
+                    <span class="en">Uses CPI, core CPI, shelter, core goods, wage, and unemployment series.</span>
+                    <span class="zh">使用 CPI、核心 CPI、住房、核心商品、工资和失业率序列。</span>
+                  </div>
+                  <span class="tag">2 / 2</span>
+                </div>
+                <div class="eval-row">
+                  <div class="eval-icon"><i data-lucide="check"></i></div>
+                  <div>
+                    <strong class="en">Transformation clarity</strong>
+                    <strong class="zh">转换清晰度</strong>
+                    <span class="en">YoY and annualized monthly changes are explicitly separated.</span>
+                    <span class="zh">明确区分同比变化和月度环比年化变化。</span>
+                  </div>
+                  <span class="tag">2 / 2</span>
+                </div>
+                <div class="eval-row">
+                  <div class="eval-icon"><i data-lucide="check"></i></div>
+                  <div>
+                    <strong class="en">Causality caution</strong>
+                    <strong class="zh">因果谨慎性</strong>
+                    <span class="en">Labor-market evidence is framed as consistent, not causal.</span>
+                    <span class="zh">劳动力市场证据被表述为一致性证据，而不是因果识别。</span>
+                  </div>
+                  <span class="tag">2 / 2</span>
+                </div>
+                <pre class="code-block" id="tracePreview">{"id":"inflation_disinflation_2022","must_use_series":["CPIAUCSL","CPILFESL"],"must_include_caveats":["shelter lag","correlation is not causality"]}</pre>
+              </div>
+            </article>
+
+            <article class="tab-panel" id="methods">
+              <div class="planner-map">
+                <div class="planner-node">
+                  <span class="en">Step 1</span>
+                  <span class="zh">步骤 1</span>
+                  <strong class="en">Parse the research brief</strong>
+                  <strong class="zh">解析研究问题</strong>
+                </div>
+                <div class="planner-node">
+                  <span class="en">Step 2</span>
+                  <span class="zh">步骤 2</span>
+                  <strong class="en">Select method family</strong>
+                  <strong class="zh">选择方法族</strong>
+                </div>
+                <div class="planner-node">
+                  <span class="en">Step 3</span>
+                  <span class="zh">步骤 3</span>
+                  <strong class="en">Check required data</strong>
+                  <strong class="zh">检查所需数据</strong>
+                </div>
+                <div class="planner-node">
+                  <span class="en">Step 4</span>
+                  <span class="zh">步骤 4</span>
+                  <strong class="en">State identification limits</strong>
+                  <strong class="zh">说明识别限制</strong>
+                </div>
+                <div class="planner-node">
+                  <span class="en">Step 5</span>
+                  <span class="zh">步骤 5</span>
+                  <strong class="en">Write report and eval trace</strong>
+                  <strong class="zh">生成报告与评估记录</strong>
+                </div>
+              </div>
+              <div id="methodExplorerContent"></div>
+            </article>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script>
+      const body = document.body;
+      const languageButtons = document.querySelectorAll("[data-language]");
+      const tabs = document.querySelectorAll("[data-tab]");
+      const panels = document.querySelectorAll(".tab-panel");
+      const traceSteps = Array.from(document.querySelectorAll(".trace-step"));
+      const runButton = document.getElementById("runDemo");
+      const resetButton = document.getElementById("resetDemo");
+      const status = document.getElementById("runStatus");
+      const caseSelect = document.getElementById("caseSelect");
+      const questionInput = document.getElementById("question");
+      const questionMeta = document.getElementById("questionMeta");
+      const decisionWorkflow = document.getElementById("decisionWorkflow");
+      const decisionMethod = document.getElementById("decisionMethod");
+      const decisionInputs = document.getElementById("decisionInputs");
+      const decisionPlannerPath = document.getElementById("decisionPlannerPath");
+      const loadArtifactsButton = document.getElementById("loadArtifacts");
+      const artifactStatus = document.getElementById("artifactStatus");
+      const memoContent = document.getElementById("memoContent");
+      const chartContent = document.getElementById("chartContent");
+      const initialChartHtml = chartContent.innerHTML;
+      const chartTitleEn = document.getElementById("chartTitleEn");
+      const chartTitleZh = document.getElementById("chartTitleZh");
+      const chartArtifactLabel = document.getElementById("chartArtifactLabel");
+      const tracePreview = document.getElementById("tracePreview");
+      const methodExplorerContent = document.getElementById("methodExplorerContent");
+
+      const cases = {
+        inflation_disinflation_2022: {
+          label: "U.S. disinflation drivers",
+          labelZh: "美国通胀下行驱动因素",
+          question:
+            "What drove U.S. disinflation since 2022: goods, shelter, or labor-market cooling?",
+          questionZh:
+            "2022 年以来美国通胀下行主要由商品、住房，还是劳动力市场降温驱动？",
+          chartTitle: "Inflation Components, YoY Percent Change",
+          chartTitleZh: "通胀分项，同比百分比变化",
+          memo: "us_disinflation_2022.md",
+          memoZh: "us_disinflation_2022.zh.md",
+          chart: "inflation_components.svg",
+          roots: [
+            "../examples/inflation_disinflation_2022",
+            "examples/inflation_disinflation_2022",
+            "../examples/us_disinflation_2022",
+            "examples/us_disinflation_2022",
+          ],
+          fallbackMemo: `
+# U.S. Disinflation Since 2022: Goods First, Shelter Later
+
+## Bottom Line
+U.S. disinflation since 2022 is best read as goods-led at first, with shelter inflation adjusting more slowly. The upgraded workflow adds both an NKPC-style proxy decomposition and an estimated reduced-form NKPC so the memo can distinguish component accounting from expectations anchoring, slack, and supply-side normalization.
+
+## Research Design
+The demo treats CPI components as accounting evidence. It asks which components moved first, which stayed sticky, and where labor-market indicators provide context. It does not claim that labor-market cooling caused disinflation.
+
+## Method / Model Used
+- Inflation decomposition: CPI component indexes are transformed into year-over-year inflation rates and compared by timing, persistence, and relative contribution.
+- Reduced-form NKPC proxy: expected inflation, unemployment-gap slack, and supply-chain pressure are combined as a disciplined proxy for inflation pressure.
+- Estimated NKPC parameters: core CPI inflation is regressed on MICH expected inflation, unemployment-gap marginal-cost slack, and standardized GSCPI; beta, kappa, theta, HAC covariance, and Durbin-Watson are reported.
+- Phillips-curve context: unemployment and wage growth are used as macro context for services pressure, not as an identified structural Phillips curve.
+- Timing diagnostic: the component chart is read as a sequencing tool that separates early goods disinflation from lagged shelter adjustment.
+- Identification stance: the report is descriptive and accounting-based. It avoids causal claims unless the workflow adds an exogenous shock, instrument, or formal structural model.
+
+## How to Read the Model Output
+The output should be interpreted as a disciplined research screen. If core goods inflation declines before shelter, the report treats goods as an early disinflation channel. If shelter remains elevated, the report flags persistence risk. Labor-market cooling strengthens the services-pressure narrative, but it does not by itself prove causality.
+
+## Data Used
+- CPIAUCSL, CPILFESL, CUSR0000SAH1, CUSR0000SACL1E
+- UNRATE, CES0500000003, MICH, GSCPI
+
+## Evidence
+- Core goods inflation cools earlier than shelter in the component chart.
+- Shelter inflation remains a lagged and sticky component.
+- Wage and unemployment indicators provide labor-market context.
+- MICH helps distinguish anchored expectations from backward-looking inflation accounting.
+- GSCPI helps separate supply-chain normalization from demand-side cooling.
+
+## Robustness Checks
+- Compare CPI with PCE components.
+- Add market-rent indicators for shelter.
+- Compare MICH with SPF, T10YIE, or T5YIFR expectation measures.
+- Replace GSCPI with commodity or import-price cost-shock proxies.
+- Re-run with monthly annualized inflation to identify turning points.
+
+## Caveats
+- CPI shelter lags market rents.
+- Correlation between labor-market cooling and disinflation is not causality.
+
+## Sources
+- FRED/ALFRED-compatible series IDs listed above.
+          `.trim(),
+          fallbackMemoZh: `
+# 2022 年以来美国通胀下行：商品先行，住房滞后
+
+## 核心结论
+2022 年以来美国通胀下行首先更像是由商品价格降温推动，住房通胀调整较慢。升级后的 workflow 同时加入 NKPC 风格 proxy decomposition 和估计型 reduced-form NKPC，使报告能够区分分项核算、通胀预期锚定、slack 与供给侧压力缓解。
+
+## 研究设计
+该示例把 CPI 分项作为核算证据，判断哪些分项先降温、哪些分项仍有粘性，以及劳动力市场指标如何提供背景。它不声称劳动力市场降温直接导致通胀下行。
+
+## 使用的方法或模型
+- 通胀分解：把 CPI 分项指数转换为同比通胀率，再比较各分项的时点、持续性和相对贡献。
+- Reduced-form NKPC proxy：把通胀预期、失业缺口 slack 和供应链压力组合成通胀压力诊断。
+- 估计型 NKPC 参数：用核心 CPI 通胀作为因变量，以 MICH 通胀预期、失业缺口 marginal-cost slack 和标准化 GSCPI 为回归变量，报告 beta、kappa、theta、HAC covariance 和 Durbin-Watson。
+- Phillips Curve 背景：失业率和工资增速只用于描述服务通胀压力的宏观环境，不作为已识别的结构性 Phillips Curve。
+- 时点诊断：图表用于判断“商品先降温、住房滞后调整”的顺序，而不是直接识别因果机制。
+- 识别立场：本报告属于描述性和核算型分析。除非加入外生冲击、工具变量或正式结构模型，否则不做强因果结论。
+
+## 如何解读模型输出
+这个输出应被理解为研究筛查工具。若核心商品通胀早于住房通胀回落，报告会把商品视为早期通胀下行渠道；若住房仍偏高，则提示核心通胀粘性风险。劳动力市场降温可以强化服务通胀压力下降的叙事，但不能单独证明因果关系。
+
+## 使用数据
+- CPIAUCSL、CPILFESL、CUSR0000SAH1、CUSR0000SACL1E
+- UNRATE、CES0500000003、MICH、GSCPI
+
+## 证据
+- 核心商品通胀比住房通胀更早降温。
+- 住房通胀仍然具有滞后性和粘性。
+- 工资和失业率指标提供劳动力市场背景。
+- MICH 用于判断长期通胀预期是否仍然锚定。
+- GSCPI 用于区分供应链压力缓解和需求侧降温。
+
+## 稳健性检查
+- 对比 CPI 与 PCE 分项。
+- 加入市场租金指标检验住房滞后。
+- 将 MICH 与 SPF、T10YIE 或 T5YIFR 等预期指标比较。
+- 用商品价格或进口价格替代 GSCPI 检查成本冲击代理变量。
+- 用月度环比年化通胀识别拐点。
+
+## 限制
+- CPI 住房分项滞后于市场租金。
+- 劳动力市场降温与通胀下行的相关性不等于因果关系。
+
+## 来源
+- 上述 FRED/ALFRED 兼容序列 ID。
+          `.trim(),
+        },
+        payroll_revisions_2023: {
+          label: "Payroll revisions and vintage data",
+          labelZh: "非农就业修订与历史版本数据",
+          question: "Did payroll revisions change the 2023 labor-market narrative?",
+          questionZh: "非农就业数据修订是否改变了 2023 年劳动力市场叙事？",
+          chartTitle: "Payroll Employment: Latest vs Vintage Data",
+          chartTitleZh: "非农就业：最新数据与历史版本",
+          memo: "payroll_revisions_2023.md",
+          memoZh: "payroll_revisions_2023.zh.md",
+          chart: "payroll_revisions.svg",
+          roots: ["../examples/payroll_revisions_2023", "examples/payroll_revisions_2023"],
+          fallbackMemo: `
+# Payroll Revisions and the 2023 Labor-Market Narrative
+
+## Bottom Line
+Payroll revisions can change the perceived speed of labor-market cooling. Vintage data and latest data should be compared before drawing conclusions about whether 2023 payroll growth was resilient or slowing.
+
+## Research Design
+The demo compares latest PAYEMS with vintage snapshots. The target is the real-time information set available to forecasters and policymakers, not only the final revised history.
+
+## Method / Model Used
+- Vintage-data design: the workflow compares latest PAYEMS against historical ALFRED-style vintages to preserve the information set available at each decision date.
+- Revision diagnostic: the core statistic is the difference between latest and vintage payroll paths, optionally extended to monthly changes and three-month average payroll growth.
+- Real-time inference: the report treats revised data as a measurement issue that can change the labor-market narrative after the fact.
+- Model boundary: this is not a labor-demand model. It is a real-time data reliability and narrative-sensitivity diagnostic.
+
+## How to Read the Model Output
+If the early vintage shows slower or faster payroll growth than the latest data, the report flags that the historical narrative may have changed through revisions. The strongest use case is evaluating what forecasters or policymakers could reasonably infer before later benchmark revisions arrived.
+
+## Data Used
+- PAYEMS latest data
+- PAYEMS vintage 2023-07-01
+- PAYEMS vintage 2024-04-01
+
+## Evidence
+- Early-vintage payroll data can differ from later-vintage or latest data.
+- Latest data can smooth or revise the path that policymakers saw in real time.
+- Revision-sensitive questions should preserve vintage dates in the tool trace.
+
+## Robustness Checks
+- Compare levels, monthly changes, and three-month average payroll growth.
+- Add household-survey employment and aggregate hours.
+- Distinguish monthly revisions from benchmark revisions.
+
+## Caveats
+- Vintage data and latest data can differ.
+- Payroll data are revised and should be compared with other labor-market indicators.
+
+## Sources
+- FRED/ALFRED-compatible series ID: PAYEMS.
+          `.trim(),
+          fallbackMemoZh: `
+# 非农就业修订与 2023 年劳动力市场叙事
+
+## 核心结论
+非农就业数据修订会改变我们对劳动力市场降温速度的判断。若要判断 2023 年就业增长是保持韧性还是正在放缓，应比较 vintage data 和 latest data。
+
+## 研究设计
+该示例比较 latest PAYEMS 与不同 vintage snapshots。研究对象是预测者和政策制定者当时能看到的信息集，而不只是最终修订后的历史路径。
+
+## 使用的方法或模型
+- Vintage data 设计：workflow 比较最新 PAYEMS 与 ALFRED 风格历史版本，从而保留每个决策日期可见的信息集。
+- 修订诊断：核心统计量是 latest 与 vintage 非农就业路径之间的差异，生产版本可进一步比较月度变动和三个月平均就业增长。
+- 实时推断：报告把数据修订视为一种会事后改变劳动力市场叙事的测量问题。
+- 模型边界：这不是劳动力需求模型，而是实时数据可靠性和叙事敏感性诊断。
+
+## 如何解读模型输出
+如果早期 vintage 显示的就业增长明显不同于最新数据，报告会提示历史叙事可能被后续修订改变。这个案例最适合评估预测者或政策制定者在 benchmark revisions 到来之前能够合理推断什么。
+
+## 使用数据
+- PAYEMS latest data
+- PAYEMS vintage 2023-07-01
+- PAYEMS vintage 2024-04-01
+
+## 证据
+- 较早 vintage 的非农就业路径可能不同于之后的 vintage 或 latest data。
+- 最新数据可能平滑或修正政策制定者在实时环境中看到的路径。
+- 对修订敏感的问题应在工具轨迹中保留 vintage dates。
+
+## 稳健性检查
+- 同时比较水平、月度变化和三个月平均就业增长。
+- 加入 household survey employment 和 aggregate hours。
+- 区分月度修订和 benchmark revisions。
+
+## 限制
+- Vintage data 和 latest data 可能不同。
+- 非农就业数据会被修订，应与其他劳动力市场指标一起使用。
+
+## 来源
+- FRED/ALFRED 兼容序列 ID：PAYEMS。
+          `.trim(),
+        },
+        fomc_inflation_language: {
+          label: "FOMC language and market expectations",
+          labelZh: "FOMC 文本与市场预期",
+          question: "How did Fed inflation language change after 2021, and did it move or follow market expectations?",
+          questionZh: "2021 年后美联储通胀表述如何变化，它是在推动市场预期还是跟随市场定价？",
+          chartTitle: "FOMC Language, Hawkish-Dovish Index, and 2-Year Yield",
+          chartTitleZh: "FOMC 文本、鹰鸽指数与 2 年期收益率",
+          memo: "fomc_inflation_language.md",
+          chart: "fomc_language_score.svg",
+          roots: ["../examples/fomc_inflation_language", "examples/fomc_inflation_language"],
+          fallbackMemo: `
+# FOMC Inflation Language and Market Expectations
+
+## Bottom Line
+The FOMC language workflow measures the shift from transitory inflation wording toward persistent risk-management language, then compares the hawkish/dovish communication index with DGS2 changes as a market-implied policy-expectation proxy.
+
+## Data Used
+- Official FOMC statement samples
+- DGS2 as a two-year Treasury yield proxy for market-implied policy expectations
+
+## Method / Model Used
+- Dictionary language score: count pre-specified inflation, labor-market, and risk terms in official FOMC statements.
+- Hawkish/dovish index: compute a signed communication index from hawkish and dovish anchors.
+- Communication-market gap: align the language shock series with DGS2 changes on statement dates, standardize both, and report the communication-minus-market z-score.
+- Model boundary: DGS2 meeting-to-meeting changes are a broad expectations proxy, not a narrow-window futures surprise. Causal communication effects require event-window identification.
+
+## How to Read the Model Output
+A positive communication-minus-market gap means the statement is more hawkish than the contemporaneous market move would imply. A negative gap suggests market pricing moved more than the language score. The comparison helps distinguish communication surprises from statements that validate expectations already embedded in market prices.
+
+## Robustness Checks
+- Compare DGS2 with fed funds futures, OIS, SOFR futures, or high-frequency surprises.
+- Normalize text scores by document length and validate against human-coded labels.
+- Separate statement language from minutes and press-conference language.
+
+## Caveats
+- Committee statements are consensus documents.
+- A lexical index can miss negation and context.
+- Market pricing includes risk premia and liquidity premia.
+
+## Sources
+- Federal Reserve official FOMC statements.
+- FRED-compatible series ID: DGS2.
+          `.trim(),
+          fallbackMemoZh: `
+# FOMC 通胀表述与市场预期
+
+## 核心结论
+FOMC 文本 workflow 度量美联储从“暂时性通胀”表述转向持续性风险管理语言的过程，并把 hawkish/dovish 沟通指数与 DGS2 变化对齐，用作市场隐含政策预期的代理变量。
+
+## 使用数据
+- 官方 FOMC statement 样本
+- DGS2，作为 2 年期美债收益率和市场隐含政策预期代理变量
+
+## 使用的方法或模型
+- 词典语言分数：在官方 FOMC statement 中统计预先定义的通胀、劳动力市场和风险词项。
+- 鹰鸽指数：基于 hawkish 与 dovish anchor 构造带符号的政策沟通指数。
+- 文本-市场预期差：把语言 shock series 与 statement 日期上的 DGS2 变化对齐，分别标准化后报告 communication-minus-market z-score。
+- 模型边界：DGS2 的会议间变化只是宽口径预期代理，不是窄窗口 futures surprise。若要识别沟通的因果效应，需要公告窗口高频识别。
+
+## 如何解读模型输出
+communication-minus-market gap 为正，表示声明文本比同期市场变化更偏鹰派；为负，则表示市场定价变化强于文本分数。该比较有助于区分“沟通意外”和“声明确认市场已有预期”。
+
+## 稳健性检查
+- 用 fed funds futures、OIS、SOFR futures 或高频 surprise 替代 DGS2。
+- 按文本长度标准化分数，并用人工标注样本验证。
+- 区分 statement、minutes 和 press conference 语言。
+
+## 限制
+- FOMC statement 是委员会共识文件。
+- 词典指数可能遗漏否定、语境和措辞变化。
+- 市场定价包含风险溢价和流动性溢价。
+
+## 来源
+- Federal Reserve 官方 FOMC statements。
+- FRED 兼容序列 ID：DGS2。
+          `.trim(),
+        },
+        recession_risk_dashboard: {
+          label: "Recession risk dashboard",
+          labelZh: "衰退风险仪表盘",
+          question: "What do current indicators say about U.S. recession risk?",
+          questionZh: "当前指标如何描述美国衰退风险？",
+          chartTitle: "Recession Risk Indicators",
+          chartTitleZh: "衰退风险指标",
+          memo: "recession_risk_dashboard.md",
+          chart: "recession_risk_indicators.svg",
+          roots: ["../examples/recession_risk_dashboard", "examples/recession_risk_dashboard"],
+          fallbackMemo: `
+# Recession Risk Dashboard
+
+## Bottom Line
+The recession-risk dashboard combines labor-market deterioration, yield-curve information, financial-conditions stress, and real-activity indicators. It is an indicator dashboard, not a recession forecast.
+
+## Data Used
+- UNRATE
+- T10Y2Y
+- INDPRO
+- HOUST
+- NFCI
+
+## Method / Model Used
+- Sahm-rule-style labor signal: compute unemployment deterioration using the latest three-month unemployment average relative to the prior 12-month minimum.
+- Financial-cycle signal: use the 10-year minus 2-year Treasury spread as a yield-curve indicator.
+- Financial-conditions leading signal: use NFCI level, change, and z-score to flag credit and market stress that may lead real activity.
+- Activity composite: standardize real-activity indicators and combine them into a transparent nowcast-style dashboard score.
+- Model boundary: the dashboard is not a probit, logit, or machine-learning recession probability model. It is a monitoring framework that can later be benchmarked against formal probability models.
+
+## How to Read the Model Output
+The dashboard should be read as a layered risk screen. A rising unemployment deterioration signal, an inverted yield curve, tighter financial conditions, and weakening real-activity indicators point to elevated risk when they move together. One indicator alone is not treated as sufficient evidence for a recession call.
+
+## Evidence
+- A Sahm-rule-style indicator summarizes unemployment deterioration.
+- The yield curve spread gives financial-cycle context.
+- Industrial production and housing starts provide real-activity context.
+- NFCI adds a leading financial stress and policy-transmission-lag signal.
+
+## Caveats
+- Indicator is not a forecast.
+- Pandemic distortions can weaken historical recession rules.
+
+## Sources
+- FRED-compatible series IDs listed above.
+          `.trim(),
+          fallbackMemoZh: `
+# 衰退风险仪表盘
+
+## 核心结论
+衰退风险仪表盘结合了劳动力市场恶化、收益率曲线、金融条件压力和实际活动指标。它是指标监测工具，不是正式衰退预测。
+
+## 使用数据
+- UNRATE
+- T10Y2Y
+- INDPRO
+- HOUST
+- NFCI
+
+## 使用的方法或模型
+- Sahm Rule 风格劳动力信号：用最近三个月失业率均值相对于过去 12 个月低点的上升幅度衡量劳动力市场恶化。
+- 金融周期信号：使用 10 年期与 2 年期美债收益率利差作为收益率曲线指标。
+- 金融条件领先信号：使用 NFCI 的水平、变化和 z-score，识别可能领先实际活动的信用与市场压力。
+- 活动综合分数：对实际活动指标做标准化，并合成为透明的 nowcast 风格仪表盘分数。
+- 模型边界：这不是 probit、logit 或机器学习衰退概率模型，而是监测框架；后续可与正式概率模型做基准比较。
+
+## 如何解读模型输出
+该仪表盘应作为分层风险筛查工具。若失业恶化信号上升、收益率曲线倒挂、金融条件收紧、实际活动指标走弱同时出现，报告会判断风险升高。单一指标不会被当作衰退判断的充分证据。
+
+## 证据
+- Sahm-rule 风格指标概括失业率恶化程度。
+- 收益率曲线利差提供金融周期背景。
+- 工业生产和住房开工提供实际活动背景。
+- NFCI 加入了领先的金融压力与政策传导滞后信号。
+
+## 限制
+- 指标不是预测。
+- 疫情扰动可能削弱历史衰退规则。
+
+## 来源
+- 上述 FRED 兼容序列 ID。
+          `.trim(),
+        },
+        gdp_nowcast_activity: {
+          label: "GDP nowcast-style activity",
+          labelZh: "GDP Nowcast 风格活动评估",
+          question: "What does a nowcast-style activity dashboard imply for U.S. growth?",
+          questionZh: "Nowcast 风格活动仪表盘如何评估美国增长状态？",
+          chartTitle: "GDP Nowcast-Style Activity Dashboard",
+          chartTitleZh: "GDP Nowcast 风格活动仪表盘",
+          memo: "gdp_nowcast_activity.md",
+          chart: "gdp_nowcast_activity.svg",
+          roots: ["../examples/gdp_nowcast_activity", "examples/gdp_nowcast_activity"],
+          fallbackMemo: `
+# GDP Nowcast-Style Activity Assessment
+
+## Bottom Line
+The activity dashboard summarizes current growth conditions with a nowcast-style composite of GDP, GDI, production, retail sales, housing, and labor-market indicators. The GDP-GDI discrepancy is reported as a real-time measurement diagnostic.
+
+## Data Used
+- GDPC1
+- A261RX1Q020SBEA
+- INDPRO
+- RSAFS
+- HOUST
+- UNRATE
+
+## Method / Model Used
+- Nowcast-style composite: standardize recent values of GDP, GDI, industrial production, retail sales, housing starts, and unemployment, then combine them into an activity score.
+- GDP-GDI discrepancy: compare annualized expenditure-side GDP growth with income-side GDI growth to test whether the activity signal is broad or statistically divergent.
+- Bridge-model logic: monthly indicators are used as early signals for quarterly growth before final GDP data are fully observed.
+- Dynamic-factor reference: the current demo uses a transparent weighted composite; a production version can replace it with a dynamic factor model or mixed-frequency state-space model.
+- Release-calendar discipline: a full implementation should only use indicators that were released by the nowcast date.
+
+## How to Read the Model Output
+Positive composite values indicate that included activity indicators are running above their own sample averages; negative values indicate softer activity. A positive GDP-GDI gap means expenditure-side GDP is stronger than income-side GDI. The score is a directional activity summary, not an official GDP forecast or density forecast.
+
+## Evidence
+- Real GDP anchors the activity view.
+- Real GDI provides an income-side cross-check.
+- Industrial production, retail sales, and housing starts provide timely signals.
+- Unemployment is inverted so higher unemployment lowers the activity score.
+
+## Caveats
+- Nowcast is not an official forecast.
+- Indicator weights are simplified.
+- GDP-GDI gaps are measurement diagnostics and can be revised.
+
+## Sources
+- FRED-compatible series IDs listed above.
+          `.trim(),
+          fallbackMemoZh: `
+# GDP Nowcast 风格活动评估
+
+## 核心结论
+该活动仪表盘用 GDP、GDI、工业生产、零售销售、住房和劳动力市场指标构造 nowcast 风格综合分数，用于概括当前增长状态。GDP-GDI discrepancy 会作为实时测量诊断单独报告。
+
+## 使用数据
+- GDPC1
+- A261RX1Q020SBEA
+- INDPRO
+- RSAFS
+- HOUST
+- UNRATE
+
+## 使用的方法或模型
+- Nowcast 风格综合分数：对 GDP、GDI、工业生产、零售销售、住房开工和失业率的近期值做标准化，再合成为活动分数。
+- GDP-GDI discrepancy：比较支出端 GDP 增长与收入端 GDI 增长，判断增长信号是否被收入端确认，还是存在统计分歧。
+- Bridge model 逻辑：在最终 GDP 完全可见之前，使用月度指标作为季度增长的早期信号。
+- Dynamic factor 参考：当前 demo 使用透明的加权综合分数；生产版本可以替换为动态因子模型或混合频率状态空间模型。
+- 发布日约束：完整实现应只使用 nowcast 日期之前已经发布的指标。
+
+## 如何解读模型输出
+综合分数为正，表示纳入的活动指标高于各自样本均值；为负，则表示活动偏弱。如果 GDP-GDI gap 为正，说明支出端 GDP 强于收入端 GDI。该分数是方向性的活动摘要，不是官方 GDP 预测，也不是密度预测。
+
+## 证据
+- 实际 GDP 是增长评估的锚。
+- 实际 GDI 提供收入端交叉验证。
+- 工业生产、零售销售和住房开工提供更及时的月度信号。
+- 失业率被反向处理，较高失业率会降低活动分数。
+
+## 限制
+- Nowcast 不是官方预测。
+- 指标权重是简化设定。
+- GDP-GDI gap 是测量诊断，后续可能被修订。
+
+## 来源
+- 上述 FRED 兼容序列 ID。
+          `.trim(),
+        },
+        monetary_policy_rule_gap: {
+          label: "Policy rule gap",
+          labelZh: "货币政策规则差距",
+          question:
+            "How does the fed funds rate compare with a Taylor-rule-style policy diagnostic?",
+          questionZh: "联邦基金利率与 Taylor Rule 风格政策诊断相比处于什么位置？",
+          chartTitle: "Policy Rate vs Taylor-Rule-Style Diagnostic",
+          chartTitleZh: "政策利率与 Taylor Rule 风格诊断",
+          memo: "monetary_policy_rule_gap.md",
+          chart: "monetary_policy_rule_gap.svg",
+          roots: ["../examples/monetary_policy_rule_gap", "examples/monetary_policy_rule_gap"],
+          fallbackMemo: `
+# Monetary Policy Rule Gap
+
+## Bottom Line
+The policy-rule workflow compares the actual fed funds rate with a static Taylor-rule-style diagnostic, a forward-looking smoothed rule, and a time-varying r-star rule that replaces the fixed neutral-rate assumption with HLWREALRT.
+
+## Data Used
+- FEDFUNDS
+- CPILFESL
+- T10YIE
+- UNRATE
+- HLWREALRT
+
+## Method / Model Used
+- Taylor-rule-style diagnostic: compare the actual federal funds rate with a rule-implied rate based on inflation, an inflation target, a slack proxy, and a neutral real-rate assumption.
+- Baseline form: policy rate = neutral real rate + inflation + response to inflation gap + response to labor-market slack.
+- Forward-looking smoothing: compute i_t = rho i_(t-1) + (1-rho) i_t_target using T10YIE as an expectation proxy and rho near 0.85.
+- Time-varying r-star: replace the fixed neutral real-rate assumption with HLWREALRT and compute the ex-ante real-rate gap, FEDFUNDS minus expected inflation minus r-star.
+- Slack proxy: unemployment is used as a simple proxy for labor-market slack; a production version should compare unemployment gaps, output gaps, and employment gaps.
+- Sensitivity analysis: the rule-implied rate is sensitive to the neutral rate, inflation measure, expectation proxy, target, slack coefficient, and smoothing parameter, so the result should be shown as a diagnostic band rather than a single prescription.
+
+## How to Read the Model Output
+A positive gap means the actual policy rate is above the rule-style diagnostic; a negative gap means it is below. Comparing static, smoothed, and r-star-adjusted gaps shows whether apparent policy tightness is robust after allowing for expectations, gradual rate adjustment, and movement in the neutral-rate benchmark.
+
+## Evidence
+- FEDFUNDS gives the actual policy rate.
+- Core CPI provides an inflation input.
+- T10YIE provides a market-implied expected inflation input.
+- Unemployment proxies labor-market slack.
+- HLWREALRT provides a time-varying neutral-rate benchmark.
+
+## Caveats
+- Rule is a diagnostic.
+- Neutral rate uncertainty is material.
+- Breakeven inflation contains risk and liquidity premia.
+
+## Sources
+- FRED-compatible series IDs listed above.
+          `.trim(),
+          fallbackMemoZh: `
+# 货币政策规则差距
+
+## 核心结论
+该 workflow 将实际联邦基金利率同时与静态 Taylor-rule 风格诊断、包含预期通胀和政策惯性的前瞻性平滑规则、以及用 HLWREALRT 替代固定中性利率假设的时变 r-star 规则进行比较。
+
+## 使用数据
+- FEDFUNDS
+- CPILFESL
+- T10YIE
+- UNRATE
+- HLWREALRT
+
+## 使用的方法或模型
+- Taylor Rule 风格诊断：把实际联邦基金利率与一个由通胀、通胀目标、松紧代理变量和中性实际利率假设得到的规则利率比较。
+- 基准形式：政策利率 = 中性实际利率 + 通胀 + 对通胀缺口的反应 + 对劳动力市场松紧的反应。
+- 前瞻性利率平滑：使用 i_t = rho i_(t-1) + (1-rho) i_t_target，并用 T10YIE 作为通胀预期代理变量，rho 可设为 0.85 附近。
+- 时变 r-star：用 HLWREALRT 替代固定中性实际利率假设，并计算 ex-ante real-rate gap，即 FEDFUNDS 减去预期通胀再减去 r-star。
+- 松紧代理：当前用失业率作为简化代理；生产版本应比较失业缺口、产出缺口和就业缺口。
+- 敏感性分析：规则隐含利率对中性利率、通胀口径、预期代理变量、目标、松紧系数和利率平滑参数都很敏感，因此更适合展示诊断区间，而不是单一政策处方。
+
+## 如何解读模型输出
+政策 gap 为正，表示实际政策利率高于规则诊断；为负，则低于规则诊断。比较静态 gap、平滑后的 forward-looking gap 和 r-star-adjusted gap，可以判断所谓政策偏紧是否在考虑预期、渐进式调息和中性利率变化后仍然稳健。
+
+## 证据
+- FEDFUNDS 给出实际政策利率。
+- 核心 CPI 提供通胀输入。
+- T10YIE 提供市场隐含通胀预期输入。
+- 失业率作为劳动力市场 slack 的代理。
+- HLWREALRT 提供时变中性利率基准。
+
+## 限制
+- 规则只是诊断工具。
+- 中性利率不确定性很重要。
+- Breakeven inflation 含有风险溢价和流动性溢价。
+
+## 来源
+- 上述 FRED 兼容序列 ID。
+          `.trim(),
+        },
+        monetary_policy_transmission_lp: {
+          label: "Monetary transmission LP",
+          labelZh: "货币政策传导 Local Projection",
+          question:
+            "How would a policy-rate shock transmit to real activity in a local-projection design?",
+          questionZh:
+            "如何用 local projection 设计研究政策利率冲击对实际经济活动的传导？",
+          chartTitle: "Local Projection: Real Activity Response Coefficients",
+          chartTitleZh: "Local Projection：实际经济活动响应系数",
+          memo: "monetary_policy_transmission_lp.md",
+          chart: "monetary_policy_transmission_lp.svg",
+          roots: ["../examples/monetary_policy_transmission_lp", "examples/monetary_policy_transmission_lp"],
+          fallbackMemo: `
+# Monetary Policy Transmission: Local-Projection Research Design
+
+## Bottom Line
+This case turns a monetary-policy transmission question into an explicit local-projection design. The output is an impulse-response-style diagnostic, not a causal IRF unless the shock is credibly identified.
+
+## Data Used
+- FEDFUNDS
+- GDPC1
+- UNRATE
+- BAA10Y
+- TOTLL
+
+## Method / Model Used
+- Local projections: estimate a separate horizon-specific regression rather than imposing a VAR transition matrix.
+- Shock proxy: quarterly change in the effective federal funds rate.
+- Outcome: annualized quarter-over-quarter real GDP growth.
+- Controls: lagged output growth and unemployment.
+- Estimand: beta_h, the coefficient on the policy-rate shock proxy at horizon h.
+- Inference: Newey-West/HAC standard errors, Durbin-Watson residual diagnostics, and optional ADF stationarity checks.
+- Channel diagnostics: BAA10Y proxies credit-spread pressure, while TOTLL proxies bank-lending growth for financial-accelerator and liquidity-constrained household channels.
+
+## Method Execution Details
+1. Convert real GDP levels to annualized quarter-over-quarter growth.
+2. Define the policy-rate shock proxy as FEDFUNDS_t minus FEDFUNDS_(t-1).
+3. Align outcome, shock, lagged growth control, and unemployment on common quarterly dates.
+4. Run ADF stationarity diagnostics on the transformed outcome and shock when statsmodels is available.
+5. Estimate y_(t+h) = alpha_h + beta_h shock_t + gamma_h controls_t + epsilon_(t+h) for h = 1, 2, and 3.
+6. Run transmission-channel diagnostics on BAA10Y and TOTLL to distinguish a RANK-style intertemporal substitution story from HANK-style redistribution and balance-sheet channels.
+7. Report HAC intervals, Durbin-Watson statistics, and plot beta_h across horizons as a compact impulse-response-style coefficient path.
+
+## Identification and Diagnostics
+- Raw FEDFUNDS changes are not externally identified shocks.
+- Causal transmission requires high-frequency monetary-policy surprises, narrative shocks, external instruments, or residualized policy shocks.
+- Diagnostics should include aligned dates, sample size, controls, coefficient path, R-squared, stationarity checks, Durbin-Watson, and robust standard errors.
+- Channel interpretation should state whether credit spreads and bank lending point to a financial-accelerator or liquidity-constraint mechanism.
+
+## Robustness Checks
+- Compare with a VAR.
+- Add inflation and financial-condition controls.
+- Add household balance-sheet, debt-service, or survey-based credit-tightening proxies.
+- Use vintage data and a release-calendar discipline.
+- Test HAC lag sensitivity and add block-bootstrap confidence bands.
+- Transform nonstationary level series or add a cointegration design before level-on-level regressions.
+
+## Caveats
+- Shock identification is the binding limitation.
+- Small-sample estimates are unstable.
+- Omitted variables can reverse the sign of the policy coefficient.
+          `.trim(),
+          fallbackMemoZh: `
+# 货币政策传导：Local Projection 研究设计
+
+## 核心结论
+这个案例把“货币政策如何传导到实际经济活动”转化为一个明确的 local projection 研究设计。输出可以作为 impulse-response-style 诊断，但除非政策冲击被可信识别，否则不能解释为因果 IRF。
+
+## 使用数据
+- FEDFUNDS
+- GDPC1
+- UNRATE
+- BAA10Y
+- TOTLL
+
+## 使用的方法或模型
+- Local projections：对每个 horizon 分别估计回归，而不是强加完整 VAR 转移矩阵。
+- 冲击代理变量：联邦基金利率的季度变化。
+- 结果变量：实际 GDP 的季度环比年化增长率。
+- 控制变量：滞后产出增长和失业率。
+- 估计对象：beta_h，即 horizon h 上政策利率冲击代理变量的系数。
+- 推断与诊断：Newey-West/HAC 标准误、Durbin-Watson 残差自相关诊断，以及可选 ADF 平稳性检验。
+- 传导渠道诊断：BAA10Y 代理信用利差压力，TOTLL 代理银行信贷增长，用于讨论金融加速器和流动性受限家庭渠道。
+
+## 方法执行细节
+1. 将实际 GDP 水平转换为季度环比年化增长。
+2. 将政策利率冲击代理变量定义为 FEDFUNDS_t - FEDFUNDS_(t-1)。
+3. 在共同季度日期上对齐结果变量、冲击变量、滞后增长控制变量和失业率控制变量。
+4. 如果 statsmodels 可用，对变换后的结果变量和冲击变量运行 ADF 平稳性诊断。
+5. 对 h = 1, 2, 3 分别估计 y_(t+h) = alpha_h + beta_h shock_t + gamma_h controls_t + epsilon_(t+h)。
+6. 对 BAA10Y 和 TOTLL 运行传导渠道诊断，区分 RANK 风格跨期替代机制与 HANK 风格再分配和资产负债表机制。
+7. 报告 HAC 区间、Durbin-Watson 统计量，并将 beta_h 跨 horizon 作图，形成一个紧凑的 impulse-response-style 系数路径。
+
+## 识别和诊断
+- 原始 FEDFUNDS 变化不是外生识别的货币政策冲击。
+- 因果传导解释需要高频货币政策 surprise、narrative shock、外部工具变量，或从政策反应函数中残差化得到的冲击。
+- 诊断应包括对齐日期、样本量、控制变量、系数路径、R-squared、平稳性检验、Durbin-Watson 和稳健标准误。
+- 渠道解释应说明信用利差和银行信贷是否支持金融加速器或流动性约束机制。
+
+## 稳健性检查
+- 与 VAR 结果比较。
+- 加入通胀和金融条件控制变量。
+- 加入家庭资产负债表、偿债压力或信贷收紧调查代理变量。
+- 使用 vintage data 和发布日历约束。
+- 测试 HAC 滞后阶数敏感性，并加入 block-bootstrap 置信区间。
+- 对非平稳水平序列进行差分、增长率转换，或加入协整设计。
+
+## 限制
+- 冲击识别是最核心限制。
+- 小样本估计不稳定。
+- 遗漏变量可能改变政策系数的符号。
+          `.trim(),
+        },
+      };
+
+      const caseBriefs = {
+        inflation_disinflation_2022: {
+          en: `
+Research objective: Assess the main drivers of U.S. disinflation since 2022 and distinguish goods disinflation, shelter lags, and labor-market cooling.
+
+Scope and sample: Use U.S. CPI components and labor-market context from 2021 onward. Treat latest data as the baseline, and explicitly note where vintage data would matter for a real-time policy interpretation.
+
+Method execution details:
+1. Select CPIAUCSL, CPILFESL, CUSR0000SAH1, and CUSR0000SACL1E as the inflation accounting block; use UNRATE and CES0500000003 as labor-market context; add MICH and GSCPI for expectations and supply-pressure interpretation.
+2. Convert price indexes into year-over-year inflation rates. If possible, also compute monthly annualized inflation to detect turning points that year-over-year rates may hide.
+3. Compare timing and persistence across core goods, shelter, and core CPI. Treat the earliest sustained decline as an accounting contribution, not as causal identification.
+4. Run both the fixed-weight NKPC pressure decomposition and the estimated reduced-form NKPC. Use actual core inflation as the dependent variable, and use MICH expected inflation, unemployment-gap slack, and GSCPI supply pressure as regressors.
+5. Report beta, kappa, theta, HAC covariance type, Durbin-Watson, aligned sample size, and whether kappa indicates a flat Phillips-curve signal.
+6. Read the chart and NKPC estimates jointly: component timing explains accounting contributions, while expectations and supply pressure discipline the macro interpretation.
+
+Robustness and limitations: Compare CPI results with PCE inflation, add market-rent indicators for shelter lags, compare MICH with SPF or market-implied expectations, test latest data against vintage data where the question is historical, and state that correlation between labor cooling and disinflation is not causality.
+
+Report requirements: include data and sample, method/model execution, assumptions and identification limits, evidence with chart references, robustness checks, limitations, and next steps.
+          `.trim(),
+          zh: `
+研究目标：评估 2022 年以来美国通胀下行的主要驱动因素，并区分商品通胀回落、住房通胀滞后以及劳动力市场降温的作用。
+
+研究范围和样本：使用 2021 年以来的美国 CPI 分项和劳动力市场背景指标。以最新数据为基准，同时说明如果问题涉及实时政策判断，哪些结论可能需要 vintage data。
+
+方法执行细节：
+1. 将 CPIAUCSL、CPILFESL、CUSR0000SAH1、CUSR0000SACL1E 作为通胀核算模块；将 UNRATE 和 CES0500000003 作为劳动力市场背景变量；加入 MICH 和 GSCPI 来约束预期与供给压力解释。
+2. 把价格指数转换为同比通胀率；如果可以，再计算月度环比年化通胀，用来识别同比指标可能掩盖的拐点。
+3. 比较核心商品、住房和核心 CPI 的下降时点与持续性。最早出现持续回落的分项只能解释为核算贡献，不能直接解释为因果机制。
+4. 同时运行固定权重 NKPC pressure decomposition 和估计型 reduced-form NKPC。以实际核心通胀为因变量，以 MICH 通胀预期、失业缺口 slack 和 GSCPI 供应压力为回归变量。
+5. 报告 beta、kappa、theta、HAC covariance type、Durbin-Watson、对齐样本量，以及 kappa 是否显示 flat Phillips-curve 信号。
+6. 将图表和 NKPC 估计联合解读：分项时点说明会计贡献，预期和供给压力约束宏观机制解释。
+
+稳健性和局限：用 PCE 通胀验证 CPI 结论，加入市场租金指标检验住房滞后，将 MICH 与 SPF 或市场隐含预期比较，若问题涉及历史决策环境则比较 latest 与 vintage data，并明确劳动力市场降温和通胀下行的相关性不等于因果关系。
+
+报告要求：包括数据和样本、方法或模型如何执行、假设与识别限制、带图表引用的证据、稳健性检查、局限性和下一步研究。
+          `.trim(),
+        },
+        payroll_revisions_2023: {
+          en: `
+Research objective: Evaluate whether payroll revisions changed the interpretation of the 2023 U.S. labor-market cooling narrative.
+
+Scope and sample: Compare latest PAYEMS with at least two vintage snapshots. Focus on what forecasters and policymakers could know at the time rather than only the final revised history.
+
+Method execution details:
+1. Retrieve latest PAYEMS and vintage PAYEMS for the chosen real-time dates, keeping realtime_start and realtime_end in the tool trace.
+2. Align all series to the same monthly calendar before comparison. Do not compare endpoints if one vintage has fewer observations without stating that mismatch.
+3. First compare level paths, then compare monthly changes and three-month average payroll growth. The level path shows revision scale; the growth rates show whether the cooling narrative changes.
+4. Calculate endpoint differences and path differences between latest and vintage data. State whether the revision changes the level, timing, sign, or magnitude of labor-market cooling.
+5. Interpret the result as a real-time information-set problem: what was knowable in 2023 versus what the revised data later showed.
+
+Robustness and limitations: Cross-check payroll revisions with unemployment, labor-force participation, aggregate hours, and household employment. Distinguish monthly revisions from benchmark revisions, and avoid treating revised data as what policymakers knew in real time.
+
+Report requirements: explain the revision mechanism, document vintage dates, state exactly how the narrative changes, and list robustness checks using other labor-market indicators.
+          `.trim(),
+          zh: `
+研究目标：评估非农就业数据修订是否改变了 2023 年美国劳动力市场降温叙事。
+
+研究范围和样本：比较 latest PAYEMS 与至少两个 vintage snapshots。重点分析预测者和政策制定者在当时能够看到什么，而不是只看最终修订后的历史路径。
+
+方法执行细节：
+1. 读取 latest PAYEMS 以及指定实时日期下的 vintage PAYEMS，并在工具轨迹中保留 realtime_start 和 realtime_end。
+2. 比较前先把所有序列对齐到同一个月度日历。如果某个 vintage 的可用观测更少，不能直接比较端点，必须说明样本不一致。
+3. 先比较水平路径，再比较月度变动和三个月平均就业增长。水平路径显示修订规模，增长率显示劳动力市场降温叙事是否改变。
+4. 计算 latest 与 vintage 的端点差异和路径差异，并判断修订改变的是水平、时点、方向，还是降温幅度。
+5. 把结果解释为实时信息集问题：2023 年当时能知道什么，以及最终修订后的数据后来显示了什么。
+
+稳健性和局限：用失业率、劳动参与率、总工时和 household employment 交叉验证。区分月度修订和 benchmark revisions，避免把修订后数据当作政策制定者当时已经知道的信息。
+
+报告要求：解释修订机制，记录 vintage dates，明确叙事如何变化，并列出其他劳动力市场指标的稳健性检查。
+          `.trim(),
+        },
+        fomc_inflation_language: {
+          en: `
+Research objective: Assess how FOMC inflation language changed after 2021 and whether official communication moved market expectations or mostly followed market pricing.
+
+Scope and sample: Use official FOMC statement samples and preserve document dates. Use DGS2 as a broad two-year market-implied policy-expectation proxy, while clearly stating that it is not a narrow-window futures surprise.
+
+Method execution details:
+1. Select a transparent dictionary of inflation, labor-market, and risk terms before scoring the documents.
+2. Count selected terms and compute a signed hawkish/dovish index at the document level.
+3. Preserve the language index as a dated communication shock series.
+4. Align the communication shock with DGS2 changes on statement dates and compute the standardized communication-minus-market gap.
+5. Interpret a positive gap as language more hawkish than the market move, and a negative gap as market pricing moving more than the language score.
+6. State that causal communication effects require narrow-window fed funds futures, OIS, or SOFR futures surprises and a formal event-study design.
+
+Robustness and limitations: Test alternative dictionaries, document-length normalization, sentence-level review, human-coded validation labels, and alternative market-pricing proxies.
+
+Report requirements: cite policy documents, distinguish language measurement from policy reaction functions, report the market-expectation comparison, and state timing and identification caveats.
+          `.trim(),
+          zh: `
+研究目标：评估 2021 年后 FOMC 通胀表述如何变化，并判断官方沟通是在推动市场预期，还是主要跟随市场定价。
+
+研究范围和样本：使用官方 FOMC statement 样本并保留文件日期。使用 DGS2 作为宽口径 2 年期市场隐含政策预期代理变量，同时明确说明它不是窄窗口 futures surprise。
+
+方法执行细节：
+1. 在打分前先确定透明的通胀、劳动力市场和风险词典。
+2. 在文件层面统计选定词项，并计算带符号的 hawkish/dovish index。
+3. 将语言指数保留为带日期的 communication shock series。
+4. 把 communication shock 与 statement 日期上的 DGS2 变化对齐，并计算标准化 communication-minus-market gap。
+5. gap 为正表示文本比市场变化更偏鹰派；gap 为负表示市场定价变化强于文本分数。
+6. 明确说明沟通效应的因果识别需要窄窗口 fed funds futures、OIS 或 SOFR futures surprises，以及正式 event-study 设计。
+
+稳健性和局限：测试不同词典、按文件长度标准化、句子级复核、人工标注验证，以及不同市场定价代理变量。
+
+报告要求：引用政策文件，区分语言测量和政策反应函数，报告市场预期对比，并说明时点和识别限制。
+          `.trim(),
+        },
+        recession_risk_dashboard: {
+          en: `
+Research objective: Build a recession-risk assessment that combines labor-market deterioration, yield-curve information, and real-activity indicators.
+
+Scope and sample: Use U.S. indicators including unemployment, Treasury term spread, industrial production, and housing starts. Avoid a single binary recession call unless a formal probability model is estimated.
+
+Method execution details:
+1. Compute a Sahm-rule-style labor signal from the latest three-month unemployment average relative to its prior 12-month minimum.
+2. Use the 10-year minus 2-year Treasury spread as the financial-cycle signal. Explain whether the spread is inverted, steepening, or normalizing.
+3. Add NFCI as a financial-conditions leading signal. Report its latest level, recent change, z-score, and whether financial stress is tightening before real activity weakens.
+4. Standardize real-activity indicators such as industrial production and housing starts. Combine them into an activity composite only after putting them on comparable z-score scales.
+5. Interpret the dashboard jointly: recession risk is elevated when labor deterioration, yield-curve stress, tighter financial conditions, and weak real activity point in the same direction.
+6. Do not translate the dashboard into a recession probability unless a probit, logit, or machine-learning probability model is explicitly estimated and validated.
+
+Robustness and limitations: Add initial claims, real personal income, consumption, credit spreads, ANFCI or G-FCI alternatives, and vintage data. Discuss pandemic distortions, data revisions, and the difference between monitoring signals and forecasts.
+
+Report requirements: separate monitoring signals from forecasts, explain each indicator's assumption, and propose a path toward a formal probability model.
+          `.trim(),
+          zh: `
+研究目标：构建一个结合劳动力市场恶化、收益率曲线和实际活动指标的美国衰退风险评估。
+
+研究范围和样本：使用失业率、美债期限利差、工业生产和住房开工等美国指标。除非估计正式概率模型，否则避免给出单一二元衰退判断。
+
+方法执行细节：
+1. 用最近三个月失业率均值相对于过去 12 个月低点的上升幅度，计算 Sahm Rule 风格劳动力信号。
+2. 用 10 年期减 2 年期美债收益率利差作为金融周期信号，并说明收益率曲线是倒挂、变陡，还是正常化。
+3. 加入 NFCI 作为金融条件领先信号。报告其最新水平、近期变化、z-score，以及金融压力是否在实际活动走弱前已经收紧。
+4. 对工业生产、住房开工等实际活动指标做标准化。只有在转换到可比较的 z-score 尺度后，才合成为活动综合分数。
+5. 联合解读仪表盘：当劳动力恶化、收益率曲线压力、金融条件收紧和实际活动走弱同时指向同一方向时，衰退风险才更值得重视。
+6. 除非显式估计并验证 probit、logit 或机器学习概率模型，否则不要把仪表盘转换成衰退概率。
+
+稳健性和局限：加入初请失业金、实际个人收入、消费、信用利差、ANFCI 或 G-FCI 替代指标和 vintage data。讨论疫情扰动、数据修订，以及监测信号和预测模型之间的区别。
+
+报告要求：区分监测信号和预测结果，解释每个指标背后的假设，并提出走向正式概率模型的扩展路径。
+          `.trim(),
+        },
+        gdp_nowcast_activity: {
+          en: `
+Research objective: Produce a nowcast-style assessment of current U.S. growth conditions using activity indicators available before final GDP releases.
+
+Scope and sample: Combine GDP, GDI, industrial production, retail sales, housing starts, and labor-market indicators. State the sample period and whether the analysis uses latest or real-time release data.
+
+Method execution details:
+1. Map each indicator to a growth channel: GDP as the expenditure-side anchor, GDI as the income-side cross-check, industrial production for production, retail sales for demand, housing starts for residential investment, and unemployment as an inverted labor signal.
+2. Convert indicators to comparable scales using z-scores or growth rates before aggregation. If frequencies differ, state how monthly indicators are aligned with quarterly GDP.
+3. Build a transparent weighted activity composite. Treat it as a bridge-model-style summary, not as a full dynamic factor model.
+4. Compute the GDP-GDI growth discrepancy and explain whether income-side activity confirms or qualifies the expenditure-side signal.
+5. For production use, apply release-calendar discipline: only use data that were actually released by the nowcast date.
+
+Robustness and limitations: Add inventories, trade, durable goods, construction spending, and financial conditions. Backtest nowcast errors against realized GDP and compare against GDPNow or New York Fed Nowcast-style benchmarks.
+
+Report requirements: report component contributions, explain score interpretation, identify missing indicators, and discuss uncertainty rather than presenting the score as an official forecast.
+          `.trim(),
+          zh: `
+研究目标：用最终 GDP 发布之前可获得的活动指标，对当前美国增长状态做 nowcast 风格评估。
+
+研究范围和样本：结合 GDP、GDI、工业生产、零售销售、住房开工和劳动力市场指标。说明样本期，并区分使用的是最新数据还是实时发布数据。
+
+方法执行细节：
+1. 将每个指标映射到增长渠道：GDP 作为支出端锚，GDI 作为收入端交叉验证，工业生产代表生产端，零售销售代表需求端，住房开工代表住宅投资，失业率作为反向劳动力信号。
+2. 聚合前先用 z-score 或增长率把指标转换到可比较尺度。如果指标频率不同，必须说明月度指标如何对齐季度 GDP。
+3. 构造透明的加权活动综合分数。把它解释为 bridge-model 风格摘要，而不是完整动态因子模型。
+4. 计算 GDP-GDI 增长 discrepancy，并解释收入端活动是否确认或修正支出端信号。
+5. 生产版本必须遵守发布日约束：nowcast 日期之前没有发布的数据不能进入模型。
+
+稳健性和局限：加入库存、贸易、耐用品、建筑支出和金融条件。用实现后的 GDP 回测 nowcast error，并与 GDPNow 或 New York Fed Nowcast 风格基准比较。
+
+报告要求：报告各分项贡献，解释分数含义，指出缺失指标，并讨论不确定性，避免把分数表述为官方预测。
+          `.trim(),
+        },
+        monetary_policy_rule_gap: {
+          en: `
+Research objective: Compare the actual federal funds rate with a Taylor-rule-style policy diagnostic and assess the sensitivity of the policy gap.
+
+Scope and sample: Use the federal funds rate, core inflation, market-implied inflation expectations, a labor-market slack proxy, and a time-varying r-star proxy. State assumptions for the inflation target, neutral real rate, slack measure, interest-rate smoothing, and r-star source.
+
+Method execution details:
+1. Use FEDFUNDS as the actual policy rate. Use core CPI as the baseline inflation input, while flagging core PCE as the preferred robustness check for Fed-focused analysis.
+2. Define a Taylor-rule-style benchmark: neutral real rate plus inflation plus responses to the inflation gap and slack gap.
+3. Add a forward-looking benchmark using T10YIE as expected inflation and i_t = rho i_(t-1) + (1-rho) i_t_target as the smoothing equation.
+4. Replace the fixed neutral real-rate assumption with HLWREALRT and compute the time-varying r-star policy gap.
+5. Compute the ex-ante real-rate gap versus r-star: FEDFUNDS minus expected inflation minus r-star.
+6. Compute static, smoothed, and r-star-adjusted policy gaps as actual rate minus rule-implied rate. Explain the sign: positive means the actual rate is above the diagnostic benchmark; negative means below.
+7. Run sensitivity checks by varying neutral rate, inflation measure, expectation proxy, slack proxy, response coefficients, and rho values around 0.8 to 0.9.
+
+Robustness and limitations: Compare core CPI with core PCE, unemployment gap with output gap, T10YIE with T5YIFR or MICH, HLWREALRT with alternative r-star estimates or vintages, and one rule with a grid of alternative policy rules. Do not treat the rule as a policy prescription or as the Fed's true reaction function.
+
+Report requirements: explain assumptions, show how the gap is calculated and interpreted, and list robustness checks across rule specifications.
+          `.trim(),
+          zh: `
+研究目标：比较实际联邦基金利率与 Taylor Rule 风格政策诊断，并评估政策 gap 的敏感性。
+
+研究范围和样本：使用联邦基金利率、核心通胀、市场隐含通胀预期、劳动力市场松紧代理变量和时变 r-star 代理变量。说明通胀目标、中性实际利率、松紧指标、利率平滑和 r-star 来源的假设。
+
+方法执行细节：
+1. 用 FEDFUNDS 作为实际政策利率。基准通胀输入使用核心 CPI，同时标注若分析美联储政策，core PCE 是重要稳健性检查。
+2. 定义 Taylor Rule 风格基准：中性实际利率 + 通胀 + 对通胀缺口的反应 + 对松紧缺口的反应。
+3. 加入前瞻性基准：用 T10YIE 作为通胀预期，用 i_t = rho i_(t-1) + (1-rho) i_t_target 作为利率平滑方程。
+4. 用 HLWREALRT 替代固定中性实际利率假设，并计算时变 r-star policy gap。
+5. 计算相对于 r-star 的 ex-ante real-rate gap：FEDFUNDS 减去预期通胀再减去 r-star。
+6. 同时计算静态、smoothed 和 r-star-adjusted policy gap，即实际利率减去规则隐含利率。解释符号含义：正值表示实际利率高于诊断基准，负值表示低于诊断基准。
+7. 通过改变中性利率、通胀口径、预期代理变量、松紧代理变量、反应系数和 0.8 到 0.9 附近的 rho 做敏感性检查。
+
+稳健性和局限：比较 core CPI 与 core PCE、失业缺口与产出缺口、T10YIE 与 T5YIFR 或 MICH、HLWREALRT 与其他 r-star 估计或 vintages、单一规则与多组规则设定。不要把规则解释成政策处方，也不要把它当作美联储真实反应函数。
+
+报告要求：解释模型假设，说明 gap 如何计算和解读，并列出跨规则设定的稳健性检查。
+          `.trim(),
+        },
+        monetary_policy_transmission_lp: {
+          en: `
+Research objective: Design a multi-layer U.S. monetary-policy transmission study using OLS local projections, LP-IV with high-frequency surprises, a structural New Keynesian benchmark, and TVP-SVAR regime diagnostics.
+
+Scope and sample: Use FEDFUNDS, MPHFISURP, real GDP, unemployment, credit spreads, and bank lending as a compact proof-of-concept sample. Treat the raw policy-rate change as a transparent shock proxy and MPHFISURP as an illustrative high-frequency external instrument.
+
+Method execution details:
+1. Convert real GDP to annualized quarter-over-quarter growth.
+2. Define the policy shock proxy as the quarterly change in the effective federal funds rate.
+3. Align the outcome, shock, high-frequency surprise instrument, lagged output-growth control, and unemployment-rate control on common quarterly dates.
+4. Estimate horizon-specific OLS local projections and report HAC inference, Durbin-Watson diagnostics, R-squared, and stationarity checks.
+5. Estimate LP-IV by instrumenting the policy-rate change with MPHFISURP; report beta_IV and the first-stage relevance statistic.
+6. Solve a calibrated three-equation New Keynesian model and report the output-gap, inflation, and policy-rate IRF.
+7. Estimate rolling TVP-SVAR-SV proxy diagnostics to check whether policy-transmission coefficients and residual volatility are stable.
+8. Add BAA10Y and TOTLL channel diagnostics to distinguish RANK-style intertemporal substitution from financial-accelerator and liquidity-constrained household channels.
+
+Identification requirements: OLS LP is a diagnostic association unless the shock is exogenous. LP-IV is causal only if the instrument is relevant, exogenous, and excluded from the outcome equation except through policy. The structural NK result is model-implied, and TVP-SVAR diagnostics do not identify shocks by themselves.
+
+Robustness and limitations: Replace MPHFISURP with validated futures, OIS, SOFR, or Treasury event-window surprises; test HAC lag sensitivity; add block-bootstrap bands; compare against proxy SVAR and full TVP-SVAR-SV; and add household balance-sheet proxies for richer HANK interpretation.
+
+Report requirements: include OLS LP, LP-IV, structural NK, TVP-SVAR, channel diagnostics, identification assumptions, model diagnostics, robustness checks, and clear caveats about small-sample inference.
+          `.trim(),
+          zh: `
+研究目标：设计一个多层次的美国货币政策传导案例，同时使用 OLS local projection、带高频 surprise 工具变量的 LP-IV、结构 New Keynesian 基准模型，以及 TVP-SVAR 机制变化诊断。
+
+研究范围和样本：使用 FEDFUNDS、MPHFISURP、实际 GDP、失业率、信用利差和银行信贷作为紧凑的 proof-of-concept 样本。原始政策利率变化是透明的冲击代理变量，MPHFISURP 是示例性的高频外部工具变量。
+
+方法执行细节：
+1. 将实际 GDP 转换为季度环比年化增长。
+2. 将政策冲击代理变量定义为有效联邦基金利率的季度变化。
+3. 在共同季度日期上对齐结果变量、冲击变量、高频 surprise 工具变量、滞后产出增长控制变量和失业率控制变量。
+4. 估计不同 horizon 的 OLS local projection，并报告 HAC 推断、Durbin-Watson、R-squared 和平稳性检查。
+5. 使用 MPHFISURP 工具化政策利率变化，估计 LP-IV，并报告 beta_IV 和 first-stage 相关性。
+6. 求解校准的三方程 New Keynesian 模型，并报告产出缺口、通胀和政策利率 IRF。
+7. 估计滚动 TVP-SVAR-SV 代理诊断，检查政策传导系数和残差波动率是否稳定。
+8. 加入 BAA10Y 和 TOTLL 渠道诊断，区分 RANK 风格跨期替代、金融加速器和流动性受限家庭渠道。
+
+识别要求：OLS LP 只是诊断性相关，除非 shock 外生。LP-IV 只有在工具变量相关、外生且满足排除限制时才可作因果解释。结构 NK 结果是模型隐含结果，TVP-SVAR 诊断本身不识别结构冲击。
+
+稳健性和限制：用经过验证的 futures、OIS、SOFR 或国债事件窗口 surprise 替换 MPHFISURP；测试 HAC lag 敏感性；加入 block-bootstrap 置信区间；与 proxy SVAR 和完整 TVP-SVAR-SV 比较；并加入家庭资产负债表代理变量以丰富 HANK 解释。
+
+报告要求：包括 OLS LP、LP-IV、结构 NK、TVP-SVAR、渠道诊断、识别假设、模型诊断、稳健性检查，以及关于小样本推断的明确 caveats。
+          `.trim(),
+        },
+      };
+
+      const caseDecisionDetails = {
+        inflation_disinflation_2022: {
+          workflow: "Inflation decomposition",
+          workflowZh: "通胀分解",
+          method: "CPI timing + NKPC proxy + estimated NKPC parameters",
+          methodZh: "CPI 分项时点诊断 + NKPC proxy + NKPC 参数估计",
+          inputs: "CPILFESL, CUSR0000SAH1, CUSR0000SACL1E, UNRATE, MICH, GSCPI",
+          inputsZh: "CPILFESL、CUSR0000SAH1、CUSR0000SACL1E、UNRATE、MICH、GSCPI",
+          path: "Brief -> inflation accounting -> NKPC proxy -> OLS/HAC beta-kappa-theta estimates -> memo",
+          pathZh: "研究问题 -> 通胀会计分解 -> NKPC proxy -> OLS/HAC beta-kappa-theta 估计 -> 报告",
+        },
+        payroll_revisions_2023: {
+          workflow: "Real-time data revision audit",
+          workflowZh: "实时数据修订审计",
+          method: "Latest-vs-vintage PAYEMS path comparison",
+          methodZh: "latest 与 vintage PAYEMS 路径比较",
+          inputs: "PAYEMS latest, PAYEMS vintage snapshots",
+          inputsZh: "PAYEMS 最新值、PAYEMS 历史版本",
+          path: "Brief -> real-time data design -> ALFRED vintages -> revision caveats -> memo",
+          pathZh: "研究问题 -> 实时数据设计 -> ALFRED 历史版本 -> 修订限制 -> 报告",
+        },
+        recession_risk_dashboard: {
+          workflow: "Recession risk dashboard",
+          workflowZh: "衰退风险仪表盘",
+          method: "Sahm-rule signal + yield curve + NFCI + activity composite",
+          methodZh: "Sahm Rule 信号 + 收益率曲线 + NFCI + 活动综合分数",
+          inputs: "UNRATE, T10Y2Y, INDPRO, HOUST, NFCI",
+          inputsZh: "UNRATE、T10Y2Y、INDPRO、HOUST、NFCI",
+          path: "Brief -> recession diagnostics -> labor, FCI, and activity indicators -> threshold caveats -> memo",
+          pathZh: "研究问题 -> 衰退诊断 -> 劳动力、FCI 与活动指标 -> 阈值限制 -> 报告",
+        },
+        gdp_nowcast_activity: {
+          workflow: "Nowcast-style activity assessment",
+          workflowZh: "Nowcast 风格活动评估",
+          method: "Activity composite + GDP-GDI discrepancy",
+          methodZh: "活动综合分数 + GDP-GDI discrepancy",
+          inputs: "GDPC1, A261RX1Q020SBEA, INDPRO, RSAFS, HOUST, UNRATE",
+          inputsZh: "GDPC1、A261RX1Q020SBEA、INDPRO、RSAFS、HOUST、UNRATE",
+          path: "Brief -> nowcast design -> GDP/GDI cross-check -> forecast validation caveats -> memo",
+          pathZh: "研究问题 -> nowcast 设计 -> GDP/GDI 交叉验证 -> 预测验证限制 -> 报告",
+        },
+        monetary_policy_rule_gap: {
+          workflow: "Policy-rule diagnostic",
+          workflowZh: "政策规则诊断",
+          method: "Static, forward-looking, and time-varying r-star policy gaps",
+          methodZh: "静态、前瞻性与时变 r-star policy gap",
+          inputs: "FEDFUNDS, CPILFESL, T10YIE, UNRATE, HLWREALRT",
+          inputsZh: "FEDFUNDS、CPILFESL、T10YIE、UNRATE、HLWREALRT",
+          path: "Brief -> policy-rule benchmark -> expectations, smoothing, r-star -> assumption sensitivity -> memo",
+          pathZh: "研究问题 -> 政策规则基准 -> 预期、利率平滑、r-star -> 假设敏感性 -> 报告",
+        },
+        fomc_inflation_language: {
+          workflow: "Central-bank communication",
+          workflowZh: "央行沟通分析",
+          method: "Hawkish/dovish language index + DGS2 expectations gap",
+          methodZh: "鹰鸽语言指数 + DGS2 市场预期差",
+          inputs: "FOMC statements, DGS2",
+          inputsZh: "FOMC statements、DGS2",
+          path: "Brief -> policy text scoring -> communication shock -> market expectation gap -> memo",
+          pathZh: "研究问题 -> 政策文本打分 -> 沟通 shock -> 市场预期差 -> 报告",
+        },
+        monetary_policy_transmission_lp: {
+          workflow: "Monetary transmission design",
+          workflowZh: "货币政策传导研究设计",
+          method: "OLS LP, LP-IV, structural NK IRF, TVP-SVAR proxy, and RANK/HANK diagnostics",
+          methodZh: "OLS LP、LP-IV、结构 NK IRF、TVP-SVAR 代理与 RANK/HANK 诊断",
+          inputs: "FEDFUNDS, MPHFISURP, GDPC1, UNRATE, BAA10Y, TOTLL",
+          inputsZh: "FEDFUNDS、MPHFISURP、GDPC1、UNRATE、BAA10Y、TOTLL",
+          path: "Brief -> transmission model -> LP/LP-IV -> structural NK + TVP checks -> channel diagnostics -> memo",
+          pathZh: "研究问题 -> 传导模型 -> LP/LP-IV -> 结构 NK 与 TVP 检查 -> 渠道诊断 -> 报告",
+        },
+      };
+
+      const methodRegistry = [
+        {
+          id: "dynamic_factor_nowcast",
+          label: "Dynamic factor nowcasting",
+          labelZh: "动态因子 nowcasting",
+          status: "implemented",
+          category: "forecasting",
+          categoryZh: "预测",
+          use: "Real-time activity tracking with many noisy indicators.",
+          useZh: "用大量噪声宏观指标跟踪实时经济活动。",
+          identification: "Predictive latent-factor signal; not causal.",
+          identificationZh: "预测性潜在因子信号，不是因果识别。",
+          next: "Upgrade the composite score to a Kalman-filtered factor model.",
+          nextZh: "把当前综合分数升级为 Kalman-filtered 动态因子模型。",
+        },
+        {
+          id: "gdpnow_style_nowcast",
+          label: "GDPNow-style expenditure nowcasting",
+          labelZh: "GDPNow 风格支出项 nowcasting",
+          status: "scaffold",
+          category: "forecasting",
+          categoryZh: "预测",
+          use: "Map spending, trade, investment, and inventory data to GDP growth.",
+          useZh: "把消费、贸易、投资和库存数据映射到 GDP 增长。",
+          identification: "Predictive accounting bridge; not causal.",
+          identificationZh: "预测性会计 bridge，不是因果识别。",
+          next: "Map BEA expenditure components into formal bridge equations.",
+          nextZh: "把 BEA 支出分项映射到正式 bridge equations。",
+        },
+        {
+          id: "gdp_gdi_statistical_discrepancy",
+          label: "GDP-GDI statistical discrepancy",
+          labelZh: "GDP-GDI 统计分歧",
+          status: "implemented",
+          category: "nowcasting diagnostics",
+          categoryZh: "nowcast 诊断",
+          use: "Compare expenditure-side GDP and income-side GDI in real time.",
+          useZh: "实时比较支出端 GDP 与收入端 GDI 的活动信号。",
+          identification: "Measurement diagnostic; not causal and not an official nowcast.",
+          identificationZh: "测量诊断，不是因果模型，也不是官方 nowcast。",
+          next: "Add vintage tracking and compare nowcast errors when GDP and GDI diverge.",
+          nextZh: "加入 vintage tracking，并比较 GDP 与 GDI 分歧时的 nowcast errors。",
+        },
+        {
+          id: "mixed_frequency_midas",
+          label: "MIDAS / mixed-frequency forecasting",
+          labelZh: "MIDAS / 混频预测",
+          status: "implemented",
+          category: "forecasting",
+          categoryZh: "预测",
+          use: "Estimate U-MIDAS bridge regressions from high-frequency lags to low-frequency outcomes.",
+          useZh: "用高频滞后项估计到低频结果变量的 U-MIDAS bridge 回归。",
+          identification: "Predictive unrestricted mixed-frequency bridge; not causal.",
+          identificationZh: "预测性无约束混频 bridge，不是因果识别。",
+          next: "Add rolling validation and compare with restricted MIDAS lag polynomials.",
+          nextZh: "加入滚动验证，并和受约束的 MIDAS 滞后多项式比较。",
+        },
+        {
+          id: "favar_high_dimensional_information",
+          label: "FAVAR high-dimensional information sets",
+          labelZh: "FAVAR 高维信息集",
+          status: "scaffold",
+          category: "forecasting and transmission",
+          categoryZh: "预测与传导",
+          use: "Use latent factors from large macro panels in forecasting or transmission analysis.",
+          useZh: "从大型宏观面板提取潜在因子，用于预测或传导分析。",
+          identification: "Structural only after shock identification is added.",
+          identificationZh: "加入冲击识别后才可作结构解释。",
+          next: "Add PCA factor extraction and compare with a small VAR.",
+          nextZh: "加入 PCA 因子提取，并和小型 VAR 比较。",
+        },
+        {
+          id: "large_bayesian_var",
+          label: "Large Bayesian VAR",
+          labelZh: "大型 Bayesian VAR",
+          status: "scaffold",
+          category: "forecasting and structural time series",
+          categoryZh: "预测与结构时间序列",
+          use: "Forecasting and structural analysis with many macro variables.",
+          useZh: "在多变量宏观面板中做预测与结构分析。",
+          identification: "Structural only after restrictions or shocks are supplied.",
+          identificationZh: "只有加入限制或冲击后才有结构解释。",
+          next: "Add shrinkage priors and rolling forecast evaluation.",
+          nextZh: "加入 shrinkage priors 和滚动预测评估。",
+        },
+        {
+          id: "tvp_svar_stochastic_volatility",
+          label: "TVP-SVAR with stochastic volatility",
+          labelZh: "TVP-SVAR + 随机波动率",
+          status: "implemented",
+          category: "structural time series",
+          categoryZh: "结构时间序列",
+          use: "Track rolling VAR coefficients and residual-volatility proxies.",
+          useZh: "研究制度变化和冲击传导随时间变化。",
+          identification: "Diagnostic unless structural restrictions identify shocks.",
+          identificationZh: "结构性解释需要明确的识别限制。",
+          next: "Replace the rolling proxy with Bayesian state-space/Gibbs estimation.",
+          nextZh: "加入状态空间估计和分制度 impulse response。",
+        },
+        {
+          id: "sahm_rule",
+          label: "Sahm-rule-style recession signal",
+          labelZh: "Sahm Rule 风格衰退信号",
+          status: "implemented",
+          category: "recession diagnostics",
+          categoryZh: "衰退诊断",
+          use: "Detect recession risk from unemployment deterioration.",
+          useZh: "根据失业率恶化识别衰退风险。",
+          identification: "Threshold diagnostic; not causal.",
+          identificationZh: "阈值诊断，不是因果模型。",
+          next: "Evaluate real-time vintages and threshold sensitivity.",
+          nextZh: "评估实时数据版本和阈值敏感性。",
+        },
+        {
+          id: "financial_conditions_leading_signal",
+          label: "Financial conditions leading signal",
+          labelZh: "金融条件领先信号",
+          status: "implemented",
+          category: "recession and transmission diagnostics",
+          categoryZh: "衰退与传导诊断",
+          use: "Track whether credit and market stress tightens before real activity weakens.",
+          useZh: "跟踪信用和市场压力是否先于实体经济走弱而收紧。",
+          identification: "Predictive monitoring signal; not a structural recession shock.",
+          identificationZh: "预测性监测信号，不是结构性衰退冲击。",
+          next: "Compare NFCI with ANFCI, G-FCI, credit spreads, and out-of-sample recession monitoring.",
+          nextZh: "比较 NFCI、ANFCI、G-FCI、信用利差和样本外衰退监测表现。",
+        },
+        {
+          id: "taylor_rule",
+          label: "Taylor-rule-style policy gap",
+          labelZh: "Taylor Rule 风格政策 gap",
+          status: "implemented",
+          category: "policy diagnostics",
+          categoryZh: "政策诊断",
+          use: "Compare actual policy rates with a reaction-rule benchmark.",
+          useZh: "把实际政策利率与反应函数基准比较。",
+          identification: "Diagnostic benchmark; not an estimated reaction function.",
+          identificationZh: "诊断性基准，不是估计出的央行反应函数。",
+          next: "Compare expectation proxies and smoothing parameters around 0.8 to 0.9.",
+          nextZh: "比较不同通胀预期代理变量和 0.8 到 0.9 附近的利率平滑参数。",
+        },
+        {
+          id: "time_varying_neutral_rate_rule",
+          label: "Time-varying r-star policy rule",
+          labelZh: "时变 r-star 政策规则",
+          status: "implemented",
+          category: "policy diagnostics",
+          categoryZh: "政策诊断",
+          use: "Assess policy restrictiveness when the neutral real rate moves over time.",
+          useZh: "在中性实际利率随时间变化时评估政策限制性。",
+          identification: "Policy-rule diagnostic conditional on a measured r-star proxy.",
+          identificationZh: "基于已测 r-star 代理变量的政策规则诊断。",
+          next: "Compare HLWREALRT with alternative r-star estimates, vintages, and uncertainty bands.",
+          nextZh: "比较 HLWREALRT 与其他 r-star 估计、历史版本和不确定性区间。",
+        },
+        {
+          id: "local_projections",
+          label: "Local projections",
+          labelZh: "Local projections",
+          status: "implemented",
+          category: "policy transmission",
+          categoryZh: "政策传导",
+          use: "Estimate horizon-specific response coefficients.",
+          useZh: "估计不同 horizon 的响应系数。",
+          identification: "Causal only with externally identified shocks or valid controls.",
+          identificationZh: "只有在外生冲击或有效控制成立时才可作因果解释。",
+          next: "Add robust or bootstrap bands and external monetary-policy shocks.",
+          nextZh: "加入稳健或 bootstrap 置信带，以及外部识别的货币政策冲击。",
+        },
+        {
+          id: "rank_hank_channel_diagnostic",
+          label: "RANK/HANK transmission-channel diagnostic",
+          labelZh: "RANK/HANK 传导渠道诊断",
+          status: "implemented",
+          category: "policy transmission",
+          categoryZh: "政策传导",
+          use: "Separate intertemporal substitution from financial-accelerator and liquidity-constrained household channels.",
+          useZh: "区分跨期替代、金融加速器和流动性受限家庭渠道。",
+          identification: "Channel diagnostic; structural claims require a model and identified shocks.",
+          identificationZh: "渠道诊断；结构性结论需要模型和已识别冲击。",
+          next: "Connect household balance-sheet data or a sequence-space HANK model.",
+          nextZh: "连接家庭资产负债表数据或 sequence-space HANK 模型。",
+        },
+        {
+          id: "high_frequency_identification",
+          label: "High-frequency identification",
+          labelZh: "高频货币政策识别",
+          status: "implemented",
+          category: "structural identification",
+          categoryZh: "结构识别",
+          use: "Use announcement-window monetary surprises as shock instruments.",
+          useZh: "围绕政策公告窗口构造货币政策 surprise。",
+          identification: "Uses narrow announcement-window asset-price movements.",
+          identificationZh: "利用公告窗口内资产价格变化识别政策 surprise。",
+          next: "Replace the offline sample with a live validated event-window loader.",
+          nextZh: "构建 FOMC 公告窗口 shock loader。",
+        },
+        {
+          id: "local_projection_iv",
+          label: "LP-IV external-instrument local projections",
+          labelZh: "LP-IV 外部工具变量局部投影",
+          status: "implemented",
+          category: "policy transmission and structural identification",
+          categoryZh: "政策传导与结构识别",
+          use: "Instrument endogenous policy moves with high-frequency surprises and estimate response paths.",
+          useZh: "用高频政策 surprise 工具化内生政策变动，并估计响应路径。",
+          identification: "Requires instrument relevance, exogeneity, and exclusion restrictions.",
+          identificationZh: "需要工具变量相关性、外生性和排除限制。",
+          next: "Replace illustrative surprises with validated futures, OIS, SOFR, or Treasury event-window data.",
+          nextZh: "用经过验证的 futures、OIS、SOFR 或国债事件窗口 surprise 替换示例数据。",
+        },
+        {
+          id: "proxy_svar",
+          label: "Proxy SVAR / external instruments",
+          labelZh: "Proxy SVAR / 外部工具变量",
+          status: "scaffold",
+          category: "structural identification",
+          categoryZh: "结构识别",
+          use: "Identify structural shocks when a credible external instrument exists.",
+          useZh: "在存在可信外部工具变量时识别结构冲击。",
+          identification: "Requires instrument relevance and exogeneity.",
+          identificationZh: "需要工具变量相关性和外生性。",
+          next: "Report first-stage relevance and instrument validity diagnostics.",
+          nextZh: "报告 first-stage 相关性和工具变量有效性诊断。",
+        },
+        {
+          id: "time_varying_proxy_var_reliability",
+          label: "Time-varying proxy-VAR reliability",
+          labelZh: "时变 proxy-VAR 工具可靠性",
+          status: "reference",
+          category: "identification diagnostics",
+          categoryZh: "识别诊断",
+          use: "Check whether external instruments remain reliable across regimes.",
+          useZh: "检验外部工具变量在不同政策制度下是否仍可靠。",
+          identification: "Bayesian diagnostic for regime-varying instrument reliability.",
+          identificationZh: "用于时变工具可靠性的 Bayesian 诊断。",
+          next: "Add regime-varying instrument reliability diagnostics.",
+          nextZh: "加入制度变化下的工具变量可靠性诊断。",
+        },
+        {
+          id: "new_keynesian_phillips_curve",
+          label: "New Keynesian Phillips Curve",
+          labelZh: "新凯恩斯 Phillips Curve",
+          status: "implemented",
+          category: "inflation structure",
+          categoryZh: "通胀结构",
+          use: "Separate inflation persistence, slack, expectations, and supply shocks.",
+          useZh: "区分通胀惯性、经济松弛、预期和供给冲击。",
+          identification: "Reduced-form diagnostic unless structural restrictions are supplied.",
+          identificationZh: "除非加入结构限制，否则只是 reduced-form 诊断。",
+          next: "Estimate a formal NKPC with alternative expectations and cost-push controls.",
+          nextZh: "用不同预期变量和成本冲击控制估计正式 NKPC。",
+        },
+        {
+          id: "estimated_nkpc_parameters",
+          label: "Estimated reduced-form NKPC parameters",
+          labelZh: "估计型 reduced-form NKPC 参数",
+          status: "implemented",
+          category: "inflation structure",
+          categoryZh: "通胀结构",
+          use: "Estimate beta, kappa, and theta from inflation, expectations, slack, and supply pressure.",
+          useZh: "用通胀、预期、slack 和供给压力估计 beta、kappa 与 theta。",
+          identification: "Reduced-form OLS estimate; structural claims require stronger timing and shock restrictions.",
+          identificationZh: "Reduced-form OLS 估计；结构性解释需要更强的时点和冲击限制。",
+          next: "Add longer samples, SPF expectations, import-price shocks, and lagged-inflation robustness.",
+          nextZh: "加入更长样本、SPF 预期、进口价格冲击和滞后通胀稳健性检查。",
+        },
+        {
+          id: "hank_transmission",
+          label: "HANK transmission channels",
+          labelZh: "HANK 传导渠道",
+          status: "reference",
+          category: "heterogeneous-agent macro",
+          categoryZh: "异质性主体宏观",
+          use: "Interpret monetary transmission through household balance sheets and MPCs.",
+          useZh: "通过家庭资产负债表和边际消费倾向解释政策传导。",
+          identification: "Structural interpretation through heterogeneous household channels.",
+          identificationZh: "通过异质性家庭渠道做结构解释。",
+          next: "Connect a sequence-space solver or external HANK package.",
+          nextZh: "连接 sequence-space solver 或外部 HANK 模型包。",
+        },
+        {
+          id: "sequence_space_jacobian",
+          label: "Sequence-space Jacobian",
+          labelZh: "Sequence-space Jacobian",
+          status: "reference",
+          category: "heterogeneous-agent computation",
+          categoryZh: "异质性主体计算",
+          use: "Solve and estimate heterogeneous-agent models with aggregate shocks.",
+          useZh: "求解和估计带 aggregate shocks 的异质性主体模型。",
+          identification: "Computational framework, not identification by itself.",
+          identificationZh: "这是计算框架，本身不是识别设计。",
+          next: "Expose model blocks and Jacobian-based transition dynamics.",
+          nextZh: "暴露模型 blocks 和基于 Jacobian 的转移动态。",
+        },
+        {
+          id: "macro_text_embeddings",
+          label: "Central-bank text embeddings",
+          labelZh: "央行文本 embeddings",
+          status: "scaffold",
+          category: "text-as-data",
+          categoryZh: "文本数据",
+          use: "Measure policy communication and regime shifts from statements and minutes.",
+          useZh: "从声明、纪要和讲话中度量政策沟通与制度转变。",
+          identification: "Measurement model; causal claims need a separate design.",
+          identificationZh: "这是测量模型，因果结论需要另外的识别设计。",
+          next: "Replace dictionary counts with embeddings and topic validation.",
+          nextZh: "用 embeddings 和 topic validation 替代词典计数。",
+        },
+        {
+          id: "communication_market_expectations_gap",
+          label: "Communication-market expectations gap",
+          labelZh: "沟通-市场预期差",
+          status: "implemented",
+          category: "text-as-data and market expectations",
+          categoryZh: "文本数据与市场预期",
+          use: "Compare FOMC hawkish/dovish communication with market-implied policy expectations.",
+          useZh: "比较 FOMC 鹰鸽沟通与市场隐含政策预期。",
+          identification: "Measurement comparison; causal market impact requires high-frequency event windows.",
+          identificationZh: "测量对比；市场影响的因果识别需要高频事件窗口。",
+          next: "Replace DGS2 changes with narrow-window fed funds futures, OIS, or SOFR surprises.",
+          nextZh: "用窄窗口 fed funds futures、OIS 或 SOFR surprises 替代 DGS2 变化。",
+        },
+        {
+          id: "machine_learning_macro_forecasting",
+          label: "Machine-learning macro forecasting",
+          labelZh: "机器学习宏观预测",
+          status: "scaffold",
+          category: "forecasting",
+          categoryZh: "预测",
+          use: "Nonlinear high-dimensional forecasting with attribution.",
+          useZh: "做非线性、高维宏观预测，并提供变量归因。",
+          identification: "Predictive model validated by pseudo-out-of-sample performance.",
+          identificationZh: "依靠 pseudo-out-of-sample 表现验证预测能力。",
+          next: "Add rolling validation, benchmarks, and feature attribution.",
+          nextZh: "加入滚动验证、基准模型和特征归因。",
+        },
+        {
+          id: "causal_machine_learning_macro",
+          label: "Causal ML for macro",
+          labelZh: "宏观因果机器学习",
+          status: "scaffold",
+          category: "causal inference",
+          categoryZh: "因果推断",
+          use: "Estimate heterogeneous policy effects in macro panels.",
+          useZh: "在宏观面板中估计异质性政策效应。",
+          identification: "Requires explicit causal estimand and identifying assumptions.",
+          identificationZh: "需要明确 causal estimand 和识别假设。",
+          next: "Add nuisance models and orthogonal score diagnostics.",
+          nextZh: "加入 nuisance models 和 orthogonal score 诊断。",
+        },
+        {
+          id: "panel_fixed_effects_clustered",
+          label: "Panel fixed effects with clustered SEs",
+          labelZh: "双向固定效应 + 聚类标准误",
+          status: "implemented",
+          category: "panel econometrics",
+          categoryZh: "面板计量",
+          use: "Estimate cross-country or regional macro panels with entity and time effects.",
+          useZh: "估计包含实体和时间效应的跨国或地区宏观面板。",
+          identification: "Causal only after a panel identification design is supplied.",
+          identificationZh: "只有加入面板识别设计后才可作因果解释。",
+          next: "Add two-way clustering, Driscoll-Kraay inference, and event-study diagnostics.",
+          nextZh: "加入双向聚类、Driscoll-Kraay 推断和事件研究诊断。",
+        },
+        {
+          id: "synthetic_control_macro_policy",
+          label: "Synthetic control",
+          labelZh: "Synthetic control",
+          status: "scaffold",
+          category: "quasi-experimental policy evaluation",
+          categoryZh: "准实验政策评估",
+          use: "Evaluate aggregate policy interventions with a treated unit and donor pool.",
+          useZh: "用 treated unit 和 donor pool 评估宏观政策干预。",
+          identification: "Counterfactual design if donor pool and pre-trends are credible.",
+          identificationZh: "如果 donor pool 和 pre-trends 可信，则构造反事实。",
+          next: "Add donor weights, pre-trend diagnostics, and placebo tests.",
+          nextZh: "加入 donor 权重、pre-trend 诊断和 placebo tests。",
+        },
+        {
+          id: "distributional_national_accounts",
+          label: "Distributional National Accounts",
+          labelZh: "Distributional National Accounts",
+          status: "reference",
+          category: "distributional macro",
+          categoryZh: "分配宏观",
+          use: "Link aggregate income to household or quantile outcomes.",
+          useZh: "把总量国民收入连接到家庭或分位数结果。",
+          identification: "Measurement and reconciliation framework.",
+          identificationZh: "这是测量与调和框架。",
+          next: "Connect microdata and reconciliation assumptions.",
+          nextZh: "连接微观数据并说明调和假设。",
+        },
+        {
+          id: "agent_based_macro",
+          label: "Agent-based macro",
+          labelZh: "Agent-based 宏观模型",
+          status: "reference",
+          category: "computational macro",
+          categoryZh: "计算宏观",
+          use: "Study networks, bounded rationality, financial fragility, and endogenous fluctuations.",
+          useZh: "研究网络、有限理性、金融脆弱性和内生波动。",
+          identification: "Simulation mechanism; requires calibration or estimation discipline.",
+          identificationZh: "是机制模拟，需要校准或估计纪律。",
+          next: "Add a simulation engine and calibration diagnostics.",
+          nextZh: "加入模拟引擎和校准诊断。",
+        },
+        {
+          id: "climate_macro_scenarios",
+          label: "Climate macro-financial scenarios",
+          labelZh: "气候宏观金融情景分析",
+          status: "reference",
+          category: "scenario analysis",
+          categoryZh: "情景分析",
+          use: "Assess transition and physical climate risks.",
+          useZh: "评估转型风险与物理气候风险。",
+          identification: "Scenario framework; not point forecast identification.",
+          identificationZh: "这是情景框架，不是点预测识别。",
+          next: "Connect NGFS-style scenario data and sector exposures.",
+          nextZh: "连接 NGFS 风格情景数据和行业暴露。",
+        },
+        {
+          id: "structural_nk_dsge_solver",
+          label: "Structural New Keynesian DSGE solver",
+          labelZh: "结构 New Keynesian DSGE 求解器",
+          status: "implemented",
+          category: "structural macro",
+          categoryZh: "结构宏观",
+          use: "Solve calibrated output-gap, inflation, and policy-rate IRFs in a three-equation NK model.",
+          useZh: "在三方程 NK 模型中求解校准后的产出缺口、通胀和政策利率 IRF。",
+          identification: "Structural interpretation is conditional on calibration, equilibrium restrictions, and determinacy.",
+          identificationZh: "结构解释依赖校准、均衡限制和确定性条件。",
+          next: "Add a full generalized-Schur Klein/gensys solver and estimation interface.",
+          nextZh: "加入完整 generalized-Schur Klein/gensys 求解器和估计接口。",
+        },
+        {
+          id: "dsge_reference",
+          label: "DSGE reference model",
+          labelZh: "DSGE 参考模型",
+          status: "reference",
+          category: "structural macro",
+          categoryZh: "结构宏观",
+          use: "Structural forecasting and policy counterfactual framing.",
+          useZh: "用于结构预测和政策反事实框架。",
+          identification: "Structural interpretation from equilibrium restrictions and shocks.",
+          identificationZh: "依靠均衡限制和冲击进行结构解释。",
+          next: "Connect to Dynare or a Python state-space solver.",
+          nextZh: "连接 Dynare 或 Python 状态空间 solver。",
+        },
+      ];
+
+      function currentLang() {
+        return body.dataset.lang === "zh" ? "zh" : "en";
+      }
+
+      function selectedCaseConfig() {
+        return cases[caseSelect.value] || cases.inflation_disinflation_2022;
+      }
+
+      function localizedValue(item, key) {
+        if (currentLang() === "zh") {
+          return item[`${key}Zh`] || item[key] || "";
+        }
+        return item[key] || "";
+      }
+
+      function selectedBrief() {
+        const brief = caseBriefs[caseSelect.value];
+        if (!brief) {
+          return localizedValue(selectedCaseConfig(), "question");
+        }
+        return brief[currentLang()] || brief.en || localizedValue(selectedCaseConfig(), "question");
+      }
+
+      function updateQuestionMeta() {
+        const chars = questionInput.value.length;
+        questionMeta.textContent = currentLang() === "zh" ? `${chars} 字符` : `${chars} chars`;
+      }
+
+      function updateCaseSelectLabels() {
+        Array.from(caseSelect.options).forEach((option) => {
+          const item = cases[option.value];
+          if (item) {
+            option.textContent = localizedValue(item, "label");
+          }
+        });
+      }
+
+      function syncSelectedCaseText() {
+        const item = selectedCaseConfig();
+        const decision = caseDecisionDetails[caseSelect.value] || caseDecisionDetails.inflation_disinflation_2022;
+        questionInput.value = selectedBrief();
+        updateQuestionMeta();
+        decisionWorkflow.textContent =
+          currentLang() === "zh" ? decision.workflowZh || decision.workflow : decision.workflow;
+        decisionMethod.textContent =
+          currentLang() === "zh" ? decision.methodZh || decision.method : decision.method;
+        decisionInputs.textContent =
+          currentLang() === "zh" ? decision.inputsZh || decision.inputs : decision.inputs;
+        decisionPlannerPath.textContent =
+          currentLang() === "zh" ? decision.pathZh || decision.path : decision.path;
+        chartTitleEn.textContent = item.chartTitle || item.label;
+        chartTitleZh.textContent = item.chartTitleZh || item.labelZh || item.chartTitle || item.label;
+        chartArtifactLabel.textContent =
+          currentLang() === "zh"
+            ? `演示产物：outputs/charts/${item.chart}`
+            : `Demo artifact: outputs/charts/${item.chart}`;
+      }
+
+      function localizeChartSvg(svg) {
+        if (currentLang() !== "zh") {
+          return svg;
+        }
+        const replacements = [
+          ["Inflation Components, YoY Percent Change", "通胀分项，同比百分比变化"],
+          ["Core goods", "核心商品"],
+          ["Core CPI", "核心 CPI"],
+          ["Shelter", "住房"],
+          ["Payroll Employment: Latest vs Vintage Data", "非农就业：最新数据与历史版本"],
+          ["PAYEMS latest", "PAYEMS 最新值"],
+          ["PAYEMS vintage 2023-07-01", "PAYEMS 历史版本 2023-07-01"],
+          ["PAYEMS vintage 2024-04-01", "PAYEMS 历史版本 2024-04-01"],
+          ["Vintage 2023-07-01", "历史版本 2023-07-01"],
+          ["Vintage 2024-04-01", "历史版本 2024-04-01"],
+          ["Recession Risk Indicators", "衰退风险指标"],
+          ["GDP Nowcast-Style Activity Dashboard", "GDP Nowcast 风格活动仪表盘"],
+          ["Policy Rate vs Taylor-Rule-Style Diagnostic", "政策利率与 Taylor Rule 风格诊断"],
+          ["Taylor-rule-style rate", "Taylor Rule 风格利率"],
+          ["Forward-looking smoothed rule", "前瞻性平滑规则利率"],
+          ["Local Projection: Real Activity Response Coefficients", "Local Projection：实际经济活动响应系数"],
+          ["LP coefficient on policy-rate shock", "政策利率冲击系数"],
+          ["LP OLS coefficient on policy-rate change", "LP OLS 政策利率变化系数"],
+          ["LP-IV coefficient using HFI surprise", "LP-IV 高频 surprise 工具变量系数"],
+          ["Real GDP", "实际 GDP"],
+          ["Real GDI", "实际 GDI"],
+          ["Policy inflation-language score", "政策通胀措辞分数"],
+        ];
+        return replacements.reduce(
+          (value, [source, target]) => value.replaceAll(source, target),
+          svg
+        );
+      }
+
+      function refreshIcons() {
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      }
+
+      languageButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          const lang = button.dataset.language;
+          body.dataset.lang = lang;
+          document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+          languageButtons.forEach((item) => item.classList.toggle("active", item === button));
+          updateCaseSelectLabels();
+          syncSelectedCaseText();
+          renderMethods();
+          loadGeneratedArtifacts();
+          refreshIcons();
+        });
+      });
+
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          tabs.forEach((item) => item.classList.toggle("active", item === tab));
+          panels.forEach((panel) => panel.classList.toggle("active", panel.id === tab.dataset.tab));
+          refreshIcons();
+        });
+      });
+
+      function setStatus(key) {
+        const labels = {
+          ready: { en: "Ready", zh: "就绪", icon: "check-circle" },
+          running: { en: "Running", zh: "运行中", icon: "loader-circle" },
+          complete: { en: "Complete", zh: "已完成", icon: "check-circle" },
+        };
+        const label = labels[key];
+        status.innerHTML = `<i data-lucide="${label.icon}"></i><span class="en">${label.en}</span><span class="zh">${label.zh}</span>`;
+        refreshIcons();
+      }
+
+      function resetTrace() {
+        traceSteps.forEach((step) => {
+          step.classList.remove("running");
+          step.classList.add("done");
+        });
+        setStatus("ready");
+      }
+
+      function escapeHtml(value) {
+        return value
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;");
+      }
+
+      function statusLabel(status) {
+        const labels = {
+          implemented: { en: "Implemented", zh: "已实现" },
+          scaffold: { en: "Scaffold", zh: "脚手架" },
+          reference: { en: "Reference", zh: "参考方法" },
+        };
+        const item = labels[status] || labels.reference;
+        return currentLang() === "zh" ? item.zh : item.en;
+      }
+
+      function renderMethods() {
+        const counts = methodRegistry.reduce(
+          (acc, method) => {
+            acc[method.status] = (acc[method.status] || 0) + 1;
+            return acc;
+          },
+          { implemented: 0, scaffold: 0, reference: 0 }
+        );
+        const intro =
+          currentLang() === "zh"
+            ? "方法库展示 agent 在生成研究设计时会考虑的模型族、实现状态、识别要求和下一步扩展。"
+            : "The method library shows the model families, implementation status, identification requirements, and upgrade paths used by the agent.";
+        const summary = ["implemented", "scaffold", "reference"]
+          .map(
+            (status) =>
+              `<span class="status-chip ${status}">${statusLabel(status)}: ${counts[status]}</span>`
+          )
+          .join("");
+        const cards = methodRegistry
+          .map((method) => {
+            const label = localizedValue(method, "label");
+            const category = localizedValue(method, "category");
+            const use = localizedValue(method, "use");
+            const identification = localizedValue(method, "identification");
+            const next = localizedValue(method, "next");
+            const id = escapeHtml(method.id);
+            return `
+              <div class="method-card">
+                <header>
+                  <h3>${escapeHtml(label)}</h3>
+                  <div class="method-meta">${id}</div>
+                </header>
+                <p>${escapeHtml(use)}</p>
+                <p><strong>${currentLang() === "zh" ? "识别：" : "Identification:"}</strong> ${escapeHtml(identification)}</p>
+                <p><strong>${currentLang() === "zh" ? "下一步：" : "Next:"}</strong> ${escapeHtml(next)}</p>
+                <footer>
+                  <span class="status-chip ${method.status}">${statusLabel(method.status)}</span>
+                  <span class="tag">${escapeHtml(category)}</span>
+                </footer>
+              </div>
+            `;
+          })
+          .join("");
+        methodExplorerContent.innerHTML = `
+          <div class="method-summary">
+            ${summary}
+          </div>
+          <p class="method-meta">${escapeHtml(intro)}</p>
+          <div class="method-grid">${cards}</div>
+        `;
+      }
+
+      function markdownToHtml(markdown) {
+        const lines = markdown.split(/\r?\n/);
+        const html = [];
+        let inList = false;
+        for (const line of lines) {
+          if (line.startsWith("# ")) {
+            if (inList) {
+              html.push("</ul>");
+              inList = false;
+            }
+            html.push(`<h3>${escapeHtml(line.slice(2))}</h3>`);
+          } else if (line.startsWith("## ")) {
+            if (inList) {
+              html.push("</ul>");
+              inList = false;
+            }
+            html.push(`<h4>${escapeHtml(line.slice(3))}</h4>`);
+          } else if (line.startsWith("- ")) {
+            if (!inList) {
+              html.push("<ul>");
+              inList = true;
+            }
+            html.push(`<li>${escapeHtml(line.slice(2))}</li>`);
+          } else if (line.trim()) {
+            if (inList) {
+              html.push("</ul>");
+              inList = false;
+            }
+            html.push(`<p>${escapeHtml(line)}</p>`);
+          }
+        }
+        if (inList) {
+          html.push("</ul>");
+        }
+        return html.join("\n");
+      }
+
+      async function fetchFirst(paths, type = "text") {
+        let lastError;
+        for (const path of paths) {
+          try {
+            const response = await fetch(path);
+            if (!response.ok) {
+              throw new Error(`${response.status} ${path}`);
+            }
+            return type === "json" ? response.json() : response.text();
+          } catch (error) {
+            lastError = error;
+          }
+        }
+        throw lastError || new Error("No paths provided");
+      }
+
+      function fallbackChart(caseId) {
+        const isZh = currentLang() === "zh";
+        if (caseId === "inflation_disinflation_2022") {
+          return localizeChartSvg(initialChartHtml);
+        }
+        if (caseId === "payroll_revisions_2023") {
+          return `
+            <svg class="chart" viewBox="0 0 900 430" role="img" aria-label="${isZh ? "非农就业修订图表" : "Payroll revisions chart"}">
+              <rect width="900" height="430" fill="#ffffff"></rect>
+              <line x1="70" y1="350" x2="860" y2="350" stroke="#384252" stroke-width="1"></line>
+              <line x1="70" y1="50" x2="70" y2="350" stroke="#384252" stroke-width="1"></line>
+              <g stroke="#dbe2ea" stroke-width="1">
+                <line x1="70" y1="290" x2="860" y2="290"></line>
+                <line x1="70" y1="230" x2="860" y2="230"></line>
+                <line x1="70" y1="170" x2="860" y2="170"></line>
+                <line x1="70" y1="110" x2="860" y2="110"></line>
+              </g>
+              <g fill="#5c6877" font-family="Arial, sans-serif" font-size="12">
+                <text x="70" y="384">2022 Q4</text>
+                <text x="270" y="384">2023 Q2</text>
+                <text x="470" y="384">2023 Q4</text>
+                <text x="690" y="384">2024 Q1</text>
+              </g>
+              <polyline fill="none" stroke="#2563eb" stroke-width="4" points="70,304 230,242 390,205 550,164 710,122 850,76"></polyline>
+              <polyline fill="none" stroke="#c2414b" stroke-width="4" points="70,304 230,226 390,188"></polyline>
+              <polyline fill="none" stroke="#0f8b6f" stroke-width="4" points="70,310 230,242 390,207 550,165 710,124 850,78"></polyline>
+              <g font-family="Arial, sans-serif" font-size="13" fill="#1b2430">
+                <rect x="588" y="58" width="244" height="86" rx="8" fill="#ffffff" stroke="#d9e0e7"></rect>
+                <line x1="606" y1="82" x2="638" y2="82" stroke="#2563eb" stroke-width="4"></line>
+                <text x="648" y="86">${isZh ? "PAYEMS 最新值" : "PAYEMS latest"}</text>
+                <line x1="606" y1="108" x2="638" y2="108" stroke="#c2414b" stroke-width="4"></line>
+                <text x="648" y="112">${isZh ? "历史版本 2023-07-01" : "Vintage 2023-07-01"}</text>
+                <line x1="606" y1="134" x2="638" y2="134" stroke="#0f8b6f" stroke-width="4"></line>
+                <text x="648" y="138">${isZh ? "历史版本 2024-04-01" : "Vintage 2024-04-01"}</text>
+              </g>
+            </svg>
+          `;
+        }
+        if (caseId === "monetary_policy_transmission_lp") {
+          const title = localizedValue(cases[caseId] || {}, "chartTitle");
+          return `
+            <svg class="chart" viewBox="0 0 900 430" role="img" aria-label="${isZh ? "Local projection 系数路径" : "Local projection coefficient path"}">
+              <rect width="900" height="430" fill="#ffffff"></rect>
+              <line x1="90" y1="350" x2="830" y2="350" stroke="#384252" stroke-width="1"></line>
+              <line x1="90" y1="60" x2="90" y2="350" stroke="#384252" stroke-width="1"></line>
+              <g stroke="#dbe2ea" stroke-width="1">
+                <line x1="90" y1="292" x2="830" y2="292"></line>
+                <line x1="90" y1="234" x2="830" y2="234"></line>
+                <line x1="90" y1="176" x2="830" y2="176"></line>
+                <line x1="90" y1="118" x2="830" y2="118"></line>
+              </g>
+              <polyline fill="none" stroke="#7c3aed" stroke-width="4" points="150,210 450,252 750,160"></polyline>
+              <g fill="#7c3aed">
+                <circle cx="150" cy="210" r="6"></circle>
+                <circle cx="450" cy="252" r="6"></circle>
+                <circle cx="750" cy="160" r="6"></circle>
+              </g>
+              <g font-family="Arial, sans-serif" font-size="12" fill="#5c6877">
+                <text x="142" y="382">h=1</text>
+                <text x="442" y="382">h=2</text>
+                <text x="742" y="382">h=3</text>
+                <text x="28" y="122">beta</text>
+              </g>
+              <text x="90" y="36" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#1b2430">${escapeHtml(title)}</text>
+              <text x="90" y="405" font-family="Arial, sans-serif" font-size="12" fill="#5c6877">${isZh ? "备用图：展示政策利率冲击系数跨 horizon 的路径。" : "Fallback chart: coefficient path across horizons."}</text>
+            </svg>
+          `;
+        }
+        if (caseId === "recession_risk_dashboard" || caseId === "gdp_nowcast_activity" || caseId === "monetary_policy_rule_gap") {
+          const title = localizedValue(cases[caseId] || {}, "chartTitle") || "Macro dashboard";
+          const note = isZh
+            ? "无法读取生成产物时显示备用图表。"
+            : "Fallback chart shown when generated artifacts cannot be loaded.";
+          return `
+            <svg class="chart" viewBox="0 0 900 430" role="img" aria-label="${isZh ? "宏观备用图表" : "Macro fallback chart"}">
+              <rect width="900" height="430" fill="#ffffff"></rect>
+              <line x1="70" y1="350" x2="860" y2="350" stroke="#384252" stroke-width="1"></line>
+              <line x1="70" y1="50" x2="70" y2="350" stroke="#384252" stroke-width="1"></line>
+              <g stroke="#dbe2ea" stroke-width="1">
+                <line x1="70" y1="290" x2="860" y2="290"></line>
+                <line x1="70" y1="230" x2="860" y2="230"></line>
+                <line x1="70" y1="170" x2="860" y2="170"></line>
+                <line x1="70" y1="110" x2="860" y2="110"></line>
+              </g>
+              <polyline fill="none" stroke="#2563eb" stroke-width="4" points="70,265 180,245 290,210 400,205 510,172 620,158 730,138 850,122"></polyline>
+              <polyline fill="none" stroke="#0f8b6f" stroke-width="4" points="70,220 180,238 290,250 400,230 510,215 620,198 730,188 850,175"></polyline>
+              <text x="70" y="32" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#1b2430">${escapeHtml(title)}</text>
+              <text x="70" y="392" font-family="Arial, sans-serif" font-size="12" fill="#5c6877">${note}</text>
+            </svg>
+          `;
+        }
+        return localizeChartSvg(chartContent.innerHTML);
+      }
+
+      async function loadGeneratedArtifacts() {
+        const selectedCase = selectedCaseConfig();
+        const isZh = currentLang() === "zh";
+        const memoName = isZh ? null : selectedCase.memo;
+        const fallbackMemo = isZh
+          ? selectedCase.fallbackMemoZh || selectedCase.fallbackMemo
+          : selectedCase.fallbackMemo;
+        try {
+          const memo = memoName
+            ? await fetchFirst(selectedCase.roots.map((base) => `${base}/memos/${memoName}`))
+            : fallbackMemo;
+          const chart = await fetchFirst(
+            selectedCase.roots.map((base) => `${base}/charts/${selectedCase.chart}`)
+          );
+          const trace = await fetchFirst(
+            selectedCase.roots.map((base) => `${base}/artifacts/tool_trace.json`),
+            "json"
+          );
+          memoContent.innerHTML = markdownToHtml(memo);
+          chartContent.innerHTML = localizeChartSvg(chart);
+          tracePreview.textContent = JSON.stringify(trace, null, 2);
+          artifactStatus.innerHTML = isZh
+            ? '<i data-lucide="check-circle"></i><span class="en">Loaded generated artifacts</span><span class="zh">已读取图表产物；memo 使用内置中文报告</span>'
+            : '<i data-lucide="check-circle"></i><span class="en">Loaded generated artifacts</span><span class="zh">已读取生成产物</span>';
+          refreshIcons();
+        } catch (error) {
+          memoContent.innerHTML = markdownToHtml(fallbackMemo);
+          chartContent.innerHTML = fallbackChart(caseSelect.value);
+          tracePreview.textContent = JSON.stringify(
+            {
+              case_id: caseSelect.value,
+              status: "fallback",
+              note: isZh
+                ? "当前浏览器环境无法读取生成产物，已显示内置中文演示内容。"
+                : "Generated artifacts could not be loaded in this browser context.",
+            },
+            null,
+            2
+          );
+          artifactStatus.innerHTML =
+            '<i data-lucide="alert-circle"></i><span class="en">Artifact fetch unavailable; fallback content is shown</span><span class="zh">无法读取产物；显示备用内容</span>';
+          refreshIcons();
+        }
+      }
+
+      caseSelect.addEventListener("change", () => {
+        syncSelectedCaseText();
+        loadGeneratedArtifacts();
+      });
+
+      runButton.addEventListener("click", () => {
+        setStatus("running");
+        traceSteps.forEach((step) => {
+          step.classList.remove("done", "running");
+        });
+        traceSteps.forEach((step, index) => {
+          window.setTimeout(() => {
+            traceSteps.forEach((item) => item.classList.remove("running"));
+            step.classList.add("running");
+            if (index > 0) {
+              traceSteps[index - 1].classList.add("done");
+            }
+            if (index === traceSteps.length - 1) {
+              window.setTimeout(() => {
+                step.classList.remove("running");
+                step.classList.add("done");
+                setStatus("complete");
+              }, 500);
+            }
+          }, index * 520);
+        });
+      });
+
+      resetButton.addEventListener("click", resetTrace);
+      loadArtifactsButton.addEventListener("click", loadGeneratedArtifacts);
+      questionInput.addEventListener("input", updateQuestionMeta);
+      updateCaseSelectLabels();
+      syncSelectedCaseText();
+      renderMethods();
+      loadGeneratedArtifacts();
+      refreshIcons();
+    </script>
+  </body>
+</html>

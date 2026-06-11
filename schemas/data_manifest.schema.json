@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://macro-ai-lab.local/schemas/data_manifest.schema.json",
+  "title": "Macro AI Lab data manifest",
+  "type": "object",
+  "required": [
+    "question",
+    "case_id",
+    "topic",
+    "download_date",
+    "mode",
+    "fallback_count",
+    "fallback_events",
+    "series"
+  ],
+  "properties": {
+    "question": { "type": "string", "minLength": 1 },
+    "case_id": { "type": "string", "minLength": 1 },
+    "topic": { "type": "string", "minLength": 1 },
+    "download_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "mode": { "type": "string", "minLength": 1 },
+    "observation_start": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "observation_end": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "fallback_count": { "type": "integer", "minimum": 0 },
+    "fallback_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["tool", "status"],
+        "dependentRequired": {
+          "series_id": ["provider", "fallback_provider", "reason"]
+        },
+        "properties": {
+          "tool": { "type": "string" },
+          "status": { "type": "string" },
+          "series_id": { "type": "string" },
+          "provider": { "type": "string" },
+          "vintage_date": { "type": "string" },
+          "fallback_provider": { "type": "string" },
+          "reason": { "type": ["string", "null"] },
+          "model": { "type": "string" }
+        },
+        "additionalProperties": true
+      }
+    },
+    "series": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": ["title", "units", "frequency", "seasonal_adjustment", "provider", "source"],
+        "properties": {
+          "title": { "type": "string" },
+          "units": { "type": "string" },
+          "frequency": { "type": "string" },
+          "seasonal_adjustment": { "type": "string" },
+          "provider": { "type": "string" },
+          "source": { "type": "string" }
+        },
+        "additionalProperties": true
+      }
+    },
+    "extra": { "type": "object" }
+  },
+  "additionalProperties": true
+}

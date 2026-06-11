@@ -1,0 +1,125 @@
+[
+  {
+    "tool": "plan_research",
+    "status": "ok",
+    "plan": {
+      "case_id": "fomc_inflation_language",
+      "topic": "monetary_policy",
+      "required_series": [
+        "DGS2"
+      ],
+      "required_tools": [
+        "search_fed_communications",
+        "compare_policy_language",
+        "hawkish_dovish_index",
+        "communication_market_expectations_gap"
+      ],
+      "required_caveats": [
+        "committee language",
+        "individual speakers"
+      ],
+      "memo_slug": "fomc_inflation_language",
+      "task_type": "central_bank_communication",
+      "suggested_methods": [
+        "dictionary text scoring",
+        "macro_text_embeddings",
+        "communication_market_expectations_gap"
+      ],
+      "planner_notes": []
+    }
+  },
+  {
+    "tool": "get_series",
+    "series_id": "DGS2",
+    "provider": "sample",
+    "status": "ok"
+  },
+  {
+    "tool": "search_fed_communications",
+    "status": "ok",
+    "mode": "offline_sample",
+    "count": 4
+  },
+  {
+    "tool": "compare_policy_language",
+    "status": "ok",
+    "terms": [
+      "inflation",
+      "elevated",
+      "labor",
+      "unemployment",
+      "risks"
+    ]
+  },
+  {
+    "tool": "hawkish_dovish_index",
+    "status": "ok",
+    "method": "lexical_terms",
+    "shock_series_rows": 4
+  },
+  {
+    "tool": "finbert_policy_sentiment",
+    "status": "fallback",
+    "model": "yiyanghkust/finbert-tone",
+    "reason": "No module named 'transformers'",
+    "shock_series_rows": 4
+  },
+  {
+    "tool": "textual_policy_surprise",
+    "status": "not_used",
+    "surprise_series_rows": 4
+  },
+  {
+    "tool": "communication_market_expectations_gap",
+    "status": "ok",
+    "result": {
+      "model_family": "communication_market_expectations_gap",
+      "status": "estimated",
+      "rows": [
+        {
+          "date": "2022-06-15",
+          "communication_index": 1.0,
+          "market_expectation_value": 3.2,
+          "market_expectation_change": 3.04,
+          "communication_z": 0.7071067811865475,
+          "market_expectation_change_z": 1.23684652553473,
+          "communication_minus_market_z": -0.5297397443481826
+        },
+        {
+          "date": "2023-06-14",
+          "communication_index": 1.0,
+          "market_expectation_value": 4.7,
+          "market_expectation_change": 1.5,
+          "communication_z": 0.7071067811865475,
+          "market_expectation_change_z": -0.024573109778835717,
+          "communication_minus_market_z": 0.7316798909653832
+        },
+        {
+          "date": "2024-06-12",
+          "communication_index": 0.3333333333333333,
+          "market_expectation_value": 4.75,
+          "market_expectation_change": 0.04999999999999982,
+          "communication_z": -1.414213562373095,
+          "market_expectation_change_z": -1.2122734157558945,
+          "communication_minus_market_z": -0.2019401466172004
+        }
+      ],
+      "latest": {
+        "date": "2024-06-12",
+        "communication_index": 0.3333333333333333,
+        "market_expectation_value": 4.75,
+        "market_expectation_change": 0.04999999999999982,
+        "communication_z": -1.414213562373095,
+        "market_expectation_change_z": -1.2122734157558945,
+        "communication_minus_market_z": -0.2019401466172004
+      },
+      "correlation": 0.8572067529331718,
+      "interpretation": "A positive communication-minus-market gap means official language is more hawkish than recent market-pricing changes; a negative gap means markets moved more hawkishly than the communication index."
+    }
+  },
+  {
+    "tool": "make_line_chart",
+    "status": "ok",
+    "path": "examples\\fomc_inflation_language\\charts\\fomc_language_score.svg"
+  }
+]

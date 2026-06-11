@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520">
+<style>
+.axis{stroke:#3f4752;stroke-width:1}.grid{stroke:#d7dbe0;stroke-width:1}
+.label{font:12px Arial,sans-serif;fill:#3f4752}
+.title{font:18px Arial,sans-serif;font-weight:700;fill:#1f2733}
+.legend{font:12px Arial,sans-serif;fill:#1f2733}
+</style>
+<rect width="900" height="520" fill="#ffffff"/>
+<text class="title" x="72" y="32">Recession Risk Indicators</text>
+<line class="grid" x1="72" x2="868" y1="56.0" y2="56.0"/>
+<text class="label" x="12" y="60.0">4.72</text>
+<line class="grid" x1="72" x2="868" y1="153.0" y2="153.0"/>
+<text class="label" x="12" y="157.0">3.21</text>
+<line class="grid" x1="72" x2="868" y1="250.0" y2="250.0"/>
+<text class="label" x="12" y="254.0">1.7</text>
+<line class="grid" x1="72" x2="868" y1="347.0" y2="347.0"/>
+<text class="label" x="12" y="351.0">0.18</text>
+<line class="grid" x1="72" x2="868" y1="444.0" y2="444.0"/>
+<text class="label" x="12" y="448.0">-1.33</text>
+<line class="axis" x1="72" x2="868" y1="444" y2="444"/>
+<line class="axis" x1="72" x2="72" y1="56" y2="444"/>
+<text class="label" text-anchor="middle" x="72.0" y="484">2022-01-01</text>
+<text class="label" text-anchor="middle" x="470.0" y="484">2024-03-01</text>
+<text class="label" text-anchor="middle" x="868.0" y="484">2025-06-01</text>
+<polyline fill="none" stroke="#1f77b4" stroke-width="2.5" points="72.00,102.02 98.53,140.54 125.07,127.70 151.60,134.12 178.13,140.54 204.67,121.28 231.20,127.70 257.73,134.12 284.27,114.86 310.80,114.86 337.33,114.86 363.87,121.28 390.40,121.28 416.93,121.28 443.47,108.44 470.00,114.86 496.53,108.44 523.07,102.02 549.60,95.60 576.13,89.18 602.67,89.18 629.20,95.60 655.73,95.60 682.27,89.18 708.80,95.60 735.33,102.02 761.87,95.60 788.40,89.18 814.93,89.18 841.47,82.76 868.00,82.76"/>
+<line x1="72" x2="94" y1="500" y2="500" stroke="#1f77b4" stroke-width="3"/>
+<text class="legend" x="102" y="504">Unemployment rate</text>
+<polyline fill="none" stroke="#d62728" stroke-width="2.5" points="98.53,405.04 178.13,394.77 257.73,417.24 337.33,380.65 416.93,377.44 496.53,380.01 576.13,371.66 655.73,352.40 735.33,342.13 814.93,336.99"/>
+<line x1="322" x2="344" y1="500" y2="500" stroke="#d62728" stroke-width="3"/>
+<text class="legend" x="352" y="504">Yield curve spread</text>
+<polyline fill="none" stroke="#2ca02c" stroke-width="2.5" points="98.53,396.06 178.13,384.50 257.73,389.64 337.33,372.94 416.93,385.78 496.53,381.29 576.13,378.08 655.73,366.52 735.33,362.03 814.93,347.26"/>
+<line x1="572" x2="594" y1="500" y2="500" stroke="#2ca02c" stroke-width="3"/>
+<text class="legend" x="602" y="504">NFCI</text>
+</svg>

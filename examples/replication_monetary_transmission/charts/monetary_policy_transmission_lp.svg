@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520">
+<style>
+.axis{stroke:#3f4752;stroke-width:1}.grid{stroke:#d7dbe0;stroke-width:1}
+.label{font:12px Arial,sans-serif;fill:#3f4752}
+.title{font:18px Arial,sans-serif;font-weight:700;fill:#1f2733}
+.legend{font:12px Arial,sans-serif;fill:#1f2733}
+</style>
+<rect width="900" height="520" fill="#ffffff"/>
+<text class="title" x="72" y="32">Local Projection: Real Activity Response Coefficients</text>
+<line class="grid" x1="72" x2="868" y1="56.0" y2="56.0"/>
+<text class="label" x="12" y="60.0">2.27</text>
+<line class="grid" x1="72" x2="868" y1="153.0" y2="153.0"/>
+<text class="label" x="12" y="157.0">1.32</text>
+<line class="grid" x1="72" x2="868" y1="250.0" y2="250.0"/>
+<text class="label" x="12" y="254.0">0.37</text>
+<line class="grid" x1="72" x2="868" y1="347.0" y2="347.0"/>
+<text class="label" x="12" y="351.0">-0.58</text>
+<line class="grid" x1="72" x2="868" y1="444.0" y2="444.0"/>
+<text class="label" x="12" y="448.0">-1.53</text>
+<line class="axis" x1="72" x2="868" y1="444" y2="444"/>
+<line class="axis" x1="72" x2="72" y1="56" y2="444"/>
+<text class="label" text-anchor="middle" x="72.0" y="484">h1</text>
+<text class="label" text-anchor="middle" x="470.0" y="484">h2</text>
+<text class="label" text-anchor="middle" x="868.0" y="484">h3</text>
+<polyline fill="none" stroke="#1f77b4" stroke-width="2.5" points="72.00,261.18 470.00,300.53 868.00,150.41"/>
+<line x1="72" x2="94" y1="500" y2="500" stroke="#1f77b4" stroke-width="3"/>
+<text class="legend" x="102" y="504">LP OLS coefficient on policy-rate change</text>
+<polyline fill="none" stroke="#d62728" stroke-width="2.5" points="72.00,215.61 470.00,310.47 868.00,127.83"/>
+<line x1="322" x2="344" y1="500" y2="500" stroke="#d62728" stroke-width="3"/>
+<text class="legend" x="352" y="504">LP-IV coefficient using HFI surprise</text>
+<polyline fill="none" stroke="#2ca02c" stroke-width="2.5" points="72.00,417.24 470.00,343.62 868.00,218.07"/>
+<line x1="572" x2="594" y1="500" y2="500" stroke="#2ca02c" stroke-width="3"/>
+<text class="legend" x="602" y="504">Lower 95% band</text>
+<polyline fill="none" stroke="#9467bd" stroke-width="2.5" points="72.00,105.11 470.00,257.43 868.00,82.76"/>
+<line x1="72" x2="94" y1="482" y2="482" stroke="#9467bd" stroke-width="3"/>
+<text class="legend" x="102" y="486">Upper 95% band</text>
+</svg>

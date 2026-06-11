@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520">
+<style>
+.axis{stroke:#3f4752;stroke-width:1}.grid{stroke:#d7dbe0;stroke-width:1}
+.label{font:12px Arial,sans-serif;fill:#3f4752}
+.title{font:18px Arial,sans-serif;font-weight:700;fill:#1f2733}
+.legend{font:12px Arial,sans-serif;fill:#1f2733}
+</style>
+<rect width="900" height="520" fill="#ffffff"/>
+<text class="title" x="72" y="32">Policy Rate vs Taylor-Rule-Style Diagnostic</text>
+<line class="grid" x1="72" x2="868" y1="56.0" y2="56.0"/>
+<text class="label" x="12" y="60.0">5.43</text>
+<line class="grid" x1="72" x2="868" y1="153.0" y2="153.0"/>
+<text class="label" x="12" y="157.0">5.07</text>
+<line class="grid" x1="72" x2="868" y1="250.0" y2="250.0"/>
+<text class="label" x="12" y="254.0">4.72</text>
+<line class="grid" x1="72" x2="868" y1="347.0" y2="347.0"/>
+<text class="label" x="12" y="351.0">4.36</text>
+<line class="grid" x1="72" x2="868" y1="444.0" y2="444.0"/>
+<text class="label" x="12" y="448.0">4.01</text>
+<line class="axis" x1="72" x2="868" y1="444" y2="444"/>
+<line class="axis" x1="72" x2="72" y1="56" y2="444"/>
+<text class="label" text-anchor="middle" x="72.0" y="484">2023-01-01</text>
+<text class="label" text-anchor="middle" x="514.2222222222222" y="484">2024-04-01</text>
+<text class="label" text-anchor="middle" x="868.0" y="484">2025-04-01</text>
+<polyline fill="none" stroke="#1f77b4" stroke-width="2.5" points="72.00,355.97 160.44,219.37 248.89,140.13 337.33,82.76 425.78,82.76 514.22,82.76 602.67,82.76 691.11,219.37 779.56,355.97 868.00,405.15"/>
+<line x1="72" x2="94" y1="500" y2="500" stroke="#1f77b4" stroke-width="3"/>
+<text class="legend" x="102" y="504">Fed funds rate</text>
+<polyline fill="none" stroke="#d62728" stroke-width="2.5" points="72.00,238.34 160.44,238.34 248.89,238.34 337.33,238.34 425.78,238.34 514.22,238.34 602.67,238.34 691.11,238.34 779.56,238.34 868.00,238.34"/>
+<line x1="322" x2="344" y1="500" y2="500" stroke="#d62728" stroke-width="3"/>
+<text class="legend" x="352" y="504">Taylor-rule-style rate</text>
+<polyline fill="none" stroke="#2ca02c" stroke-width="2.5" points="72.00,417.24 160.44,417.24 248.89,417.24 337.33,417.24 425.78,417.24 514.22,417.24 602.67,417.24 691.11,417.24 779.56,417.24 868.00,417.24"/>
+<line x1="572" x2="594" y1="500" y2="500" stroke="#2ca02c" stroke-width="3"/>
+<text class="legend" x="602" y="504">Forward-looking smoothed rule</text>
+<polyline fill="none" stroke="#9467bd" stroke-width="2.5" points="72.00,384.46 160.44,384.46 248.89,384.46 337.33,384.46 425.78,384.46 514.22,384.46 602.67,384.46 691.11,384.46 779.56,384.46 868.00,384.46"/>
+<line x1="72" x2="94" y1="482" y2="482" stroke="#9467bd" stroke-width="3"/>
+<text class="legend" x="102" y="486">Time-varying r-star rule</text>
+</svg>

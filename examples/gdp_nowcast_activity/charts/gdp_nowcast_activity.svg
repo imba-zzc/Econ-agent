@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520">
+<style>
+.axis{stroke:#3f4752;stroke-width:1}.grid{stroke:#d7dbe0;stroke-width:1}
+.label{font:12px Arial,sans-serif;fill:#3f4752}
+.title{font:18px Arial,sans-serif;font-weight:700;fill:#1f2733}
+.legend{font:12px Arial,sans-serif;fill:#1f2733}
+</style>
+<rect width="900" height="520" fill="#ffffff"/>
+<text class="title" x="72" y="32">Nowcast-Style Activity Inputs</text>
+<line class="grid" x1="72" x2="868" y1="56.0" y2="56.0"/>
+<text class="label" x="12" y="60.0">812151.84</text>
+<line class="grid" x1="72" x2="868" y1="153.0" y2="153.0"/>
+<text class="label" x="12" y="157.0">594101.42</text>
+<line class="grid" x1="72" x2="868" y1="250.0" y2="250.0"/>
+<text class="label" x="12" y="254.0">376051</text>
+<line class="grid" x1="72" x2="868" y1="347.0" y2="347.0"/>
+<text class="label" x="12" y="351.0">158000.58</text>
+<line class="grid" x1="72" x2="868" y1="444.0" y2="444.0"/>
+<text class="label" x="12" y="448.0">-60049.84</text>
+<line class="axis" x1="72" x2="868" y1="444" y2="444"/>
+<line class="axis" x1="72" x2="72" y1="56" y2="444"/>
+<text class="label" text-anchor="middle" x="72.0" y="484">2023-01-01</text>
+<text class="label" text-anchor="middle" x="514.2222222222222" y="484">2024-04-01</text>
+<text class="label" text-anchor="middle" x="868.0" y="484">2025-04-01</text>
+<polyline fill="none" stroke="#1f77b4" stroke-width="2.5" points="72.00,407.28 160.44,407.21 248.89,407.10 337.33,407.04 425.78,406.98 514.22,406.91 602.67,406.85 691.11,406.79 779.56,406.73 868.00,406.66"/>
+<line x1="72" x2="94" y1="500" y2="500" stroke="#1f77b4" stroke-width="3"/>
+<text class="legend" x="102" y="504">Real GDP</text>
+<polyline fill="none" stroke="#d62728" stroke-width="2.5" points="72.00,407.31 160.44,407.27 248.89,407.22 337.33,407.18 425.78,407.14 514.22,407.10 602.67,407.06 691.11,407.04 779.56,407.02 868.00,407.00"/>
+<line x1="322" x2="344" y1="500" y2="500" stroke="#d62728" stroke-width="3"/>
+<text class="legend" x="352" y="504">Real GDI</text>
+<polyline fill="none" stroke="#2ca02c" stroke-width="2.5" points="72.00,417.24 160.44,417.24 248.89,417.24 337.33,417.24 425.78,417.24 514.22,417.24 602.67,417.24 691.11,417.24 779.56,417.24 868.00,417.24"/>
+<line x1="572" x2="594" y1="500" y2="500" stroke="#2ca02c" stroke-width="3"/>
+<text class="legend" x="602" y="504">Industrial production</text>
+<polyline fill="none" stroke="#9467bd" stroke-width="2.5" points="72.00,110.34 160.44,107.23 248.89,104.11 337.33,101.00 425.78,98.33 514.22,95.21 602.67,91.66 691.11,88.54 779.56,85.43 868.00,82.76"/>
+<line x1="72" x2="94" y1="482" y2="482" stroke="#9467bd" stroke-width="3"/>
+<text class="legend" x="102" y="486">Retail sales</text>
+</svg>

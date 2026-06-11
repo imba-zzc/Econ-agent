@@ -1,0 +1,119 @@
+[
+  {
+    "tool": "plan_research",
+    "status": "ok",
+    "plan": {
+      "case_id": "recession_risk_dashboard",
+      "topic": "recession_risk",
+      "required_series": [
+        "UNRATE",
+        "T10Y2Y",
+        "INDPRO",
+        "HOUST",
+        "NFCI"
+      ],
+      "required_tools": [
+        "sahm_rule_indicator",
+        "composite_activity_score",
+        "financial_conditions_leading_signal",
+        "make_line_chart"
+      ],
+      "required_caveats": [
+        "indicator is not a forecast",
+        "pandemic distortions"
+      ],
+      "memo_slug": "recession_risk_dashboard",
+      "task_type": "business_cycle_recession_risk",
+      "suggested_methods": [
+        "sahm_rule",
+        "yield-curve diagnostics",
+        "financial_conditions_leading_signal",
+        "dynamic_factor_nowcast"
+      ],
+      "planner_notes": []
+    }
+  },
+  {
+    "tool": "get_series",
+    "series_id": "UNRATE",
+    "provider": "sample",
+    "status": "ok"
+  },
+  {
+    "tool": "get_series",
+    "series_id": "T10Y2Y",
+    "provider": "sample",
+    "status": "ok"
+  },
+  {
+    "tool": "get_series",
+    "series_id": "INDPRO",
+    "provider": "sample",
+    "status": "ok"
+  },
+  {
+    "tool": "get_series",
+    "series_id": "HOUST",
+    "provider": "sample",
+    "status": "ok"
+  },
+  {
+    "tool": "get_series",
+    "series_id": "NFCI",
+    "provider": "sample",
+    "status": "ok"
+  },
+  {
+    "tool": "sahm_rule_indicator",
+    "status": "ok",
+    "result": {
+      "date": "2025-06-01",
+      "value": 0.2666666666666666,
+      "threshold": 0.5,
+      "signal": false,
+      "latest_3m_average": 4.266666666666667,
+      "prior_12m_min_3m_average": 4.0
+    }
+  },
+  {
+    "tool": "composite_activity_score",
+    "status": "ok",
+    "result": {
+      "score": 1.1662123725048477,
+      "components": {
+        "INDPRO": {
+          "z_score": 1.7905475715715105,
+          "weight": 0.4
+        },
+        "HOUST": {
+          "z_score": -0.062307747331670944,
+          "weight": 0.3
+        },
+        "T10Y2Y": {
+          "z_score": 1.5622855602524828,
+          "weight": 0.3
+        }
+      }
+    }
+  },
+  {
+    "tool": "financial_conditions_leading_signal",
+    "status": "ok",
+    "result": {
+      "model_family": "financial_conditions_leading_signal",
+      "latest_financial_conditions": 0.18,
+      "previous_financial_conditions": -0.05,
+      "financial_conditions_z": 2.110737680759347,
+      "financial_conditions_change": 0.22999999999999998,
+      "latest_unemployment": 4.3,
+      "activity_z": 1.7905475715715105,
+      "leading_stress_signal": true,
+      "interpretation": "Positive or rising financial-conditions readings can precede real activity deterioration. This diagnostic is intended to flag transmission lags rather than produce a recession forecast."
+    }
+  },
+  {
+    "tool": "make_line_chart",
+    "status": "ok",
+    "path": "examples\\recession_risk_dashboard\\charts\\recession_risk_indicators.svg"
+  }
+]

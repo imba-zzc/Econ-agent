@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+title: "Macro AI Lab"
+message: "If you use Macro AI Lab, please cite it as a reproducible macroeconomic research-agent reference implementation."
+type: software
+authors:
+  - name: "Macro AI Lab contributors"
+version: "0.1.0"
+date-released: "2026-06-04"
+license: "MIT"
+abstract: "A macroeconomic research MCP server plus a Codex skill for reproducible AI-assisted research workflows."
+keywords:
+  - macroeconomics
+  - MCP
+  - AI agent
+  - local projections
+  - nowcasting
+  - economic data

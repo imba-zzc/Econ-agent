@@ -1,0 +1,69 @@
+[project]
+name = "macro-ai-lab"
+version = "0.1.0"
+description = "A macroeconomic research MCP server plus a Codex skill for reproducible AI-assisted research workflows."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "Macro AI Lab contributors" },
+]
+keywords = [
+  "macroeconomics",
+  "mcp",
+  "ai-agent",
+  "economic-data",
+  "research-workflow",
+  "nowcasting",
+  "local-projections",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Financial and Insurance Industry",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Information Analysis",
+]
+dependencies = [
+  "mcp>=1.0.0",
+]
+
+[project.optional-dependencies]
+app = [
+  "streamlit>=1.35.0",
+]
+econometrics = [
+  "numpy>=1.26.0",
+  "scipy>=1.11.0",
+  "statsmodels>=0.14.0",
+]
+text-embeddings = [
+  "sentence-transformers>=3.0.0",
+  "transformers>=4.40.0",
+]
+julia-bridge = [
+  "juliacall>=0.9.20",
+]
+dev = [
+  "pytest>=8.0.0",
+  "jsonschema>=4.22.0",
+  "statsmodels>=0.14.0",
+]
+
+[project.scripts]
+econ-mcp-server = "econ_mcp_server.server:main"
+
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"

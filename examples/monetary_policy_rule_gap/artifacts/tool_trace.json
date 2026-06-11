@@ -1,0 +1,118 @@
+[
+  {
+    "tool": "plan_research",
+    "status": "ok",
+    "plan": {
+      "case_id": "monetary_policy_rule_gap",
+      "topic": "monetary_policy_rule",
+      "required_series": [
+        "FEDFUNDS",
+        "CPILFESL",
+        "T10YIE",
+        "UNRATE",
+        "HLWREALRT"
+      ],
+      "required_tools": [
+        "policy_gap",
+        "forward_looking_policy_gap",
+        "time_varying_neutral_rate_policy_gap",
+        "make_line_chart"
+      ],
+      "required_caveats": [
+        "rule is a diagnostic",
+        "neutral rate uncertainty"
+      ],
+      "memo_slug": "monetary_policy_rule_gap",
+      "task_type": "monetary_policy_reaction_rule",
+      "suggested_methods": [
+        "taylor_rule",
+        "time_varying_neutral_rate_rule",
+        "interest-rate smoothing",
+        "forward-looking inflation expectations",
+        "policy-rate sensitivity analysis"
+      ],
+      "planner_notes": []
+    }
+  },
+  {
+    "tool": "get_series",
+    "series_id": "FEDFUNDS",
+    "provider": "sample",
+    "status": "ok"
+  },
+  {
+    "tool": "get_series",
+    "series_id": "CPILFESL",
+    "provider": "sample",
+    "status": "ok"
+  },
+  {
+    "tool": "get_series",
+    "series_id": "T10YIE",
+    "provider": "sample",
+    "status": "ok"
+  },
+  {
+    "tool": "get_series",
+    "series_id": "UNRATE",
+    "provider": "sample",
+    "status": "ok"
+  },
+  {
+    "tool": "get_series",
+    "series_id": "HLWREALRT",
+    "provider": "sample",
+    "status": "ok"
+  },
+  {
+    "tool": "policy_gap",
+    "status": "ok",
+    "result": {
+      "actual_rate": 4.15,
+      "rule_rate": 4.760561582641999,
+      "gap": -0.6105615826419983
+    }
+  },
+  {
+    "tool": "forward_looking_policy_gap",
+    "status": "ok",
+    "result": {
+      "actual_rate": 4.15,
+      "previous_policy_rate": 4.33,
+      "expected_inflation": 2.29,
+      "unemployment": 4.3,
+      "smoothing_rho": 0.85,
+      "target_rule_rate": 2.8350000000000004,
+      "smoothed_rule_rate": 4.1057500000000005,
+      "target_gap": 1.315,
+      "smoothed_gap": 0.0442499999999999,
+      "rule_equation": "i_t = rho * i_(t-1) + (1-rho) * i_target",
+      "interpretation": "The target rule uses expected inflation; the smoothed rule dampens the policy-rate adjustment to reflect central-bank inertia."
+    }
+  },
+  {
+    "tool": "time_varying_neutral_rate_policy_gap",
+    "status": "ok",
+    "result": {
+      "model_family": "time_varying_neutral_rate_policy_rule",
+      "actual_rate": 4.15,
+      "previous_policy_rate": 4.33,
+      "expected_inflation": 2.29,
+      "unemployment": 4.3,
+      "neutral_real_rate": 1.3,
+      "smoothing_rho": 0.85,
+      "target_rule_rate": 3.6350000000000002,
+      "smoothed_rule_rate": 4.22575,
+      "target_gap": 0.5150000000000001,
+      "smoothed_gap": -0.07574999999999932,
+      "ex_ante_real_rate_gap_vs_rstar": 0.5600000000000003,
+      "rule_equation": "i_t = rho * i_(t-1) + (1-rho) * [r*_t + pi^e_t + phi_pi(pi^e_t-pi*) + phi_u(u*_t-u_t)]",
+      "interpretation": "Replacing a constant neutral real rate with a time-varying r-star separates restrictive policy from structural changes in the neutral-rate benchmark."
+    }
+  },
+  {
+    "tool": "make_line_chart",
+    "status": "ok",
+    "path": "examples\\monetary_policy_rule_gap\\charts\\monetary_policy_rule_gap.svg"
+  }
+]

@@ -1,0 +1,7 @@
+series_id,title,units,frequency,seasonal_adjustment,provider,source
+BAA10Y,Moody's Seasoned Baa Corporate Bond Yield Relative to 10-Year Treasury,Percent,Monthly,Not Seasonally Adjusted,sample,offline_sample
+FEDFUNDS,Effective Federal Funds Rate,Percent,Monthly,Not Seasonally Adjusted,sample,offline_sample
+GDPC1,Real Gross Domestic Product,Billions of Chained 2017 Dollars,Quarterly,Seasonally Adjusted Annual Rate,sample,offline_sample
+MPHFISURP,Illustrative High-Frequency Monetary Policy Surprise,Percentage points,FOMC event window aggregated to quarter,Not Seasonally Adjusted,sample,offline_sample
+TOTLL,"Loans and Leases in Bank Credit, All Commercial Banks",Billions of U.S. Dollars,Monthly,Seasonally Adjusted,sample,offline_sample
+UNRATE,Unemployment Rate,Percent,Monthly,Seasonally Adjusted,sample,offline_sample

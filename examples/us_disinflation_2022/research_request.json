@@ -1,0 +1,31 @@
+{
+  "question": "What drove U.S. disinflation since 2022: goods, shelter, or labor-market cooling?",
+  "topic": "inflation",
+  "minimum_series": [
+    "CPIAUCSL",
+    "CPILFESL",
+    "CUSR0000SAH1",
+    "CUSR0000SACL1E",
+    "UNRATE",
+    "CES0500000003"
+  ],
+  "required_tools": [
+    "fred_get_series",
+    "compute_yoy",
+    "compute_mom_annualized",
+    "make_line_chart",
+    "save_research_artifact"
+  ],
+  "expected_artifacts": [
+    "memo",
+    "inflation component chart",
+    "data manifest",
+    "tool trace"
+  ],
+  "caveats": [
+    "CPI shelter lags market rents",
+    "labor-market cooling is not causal identification",
+    "latest data may differ from vintage data"
+  ]
+}
+

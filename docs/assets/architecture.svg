@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="560" viewBox="0 0 1100 560" role="img" aria-labelledby="title desc">
+  <title id="title">Macro AI Lab architecture</title>
+  <desc id="desc">Macro research brief flows through a skill, planner, method registry, MCP tools, artifacts, and evaluation checks.</desc>
+  <rect width="1100" height="560" fill="#f6f8fb"/>
+  <style>
+    .box{fill:#fff;stroke:#cfd8e3;stroke-width:1.5}
+    .title{font:700 17px Arial,sans-serif;fill:#172033}
+    .text{font:13px Arial,sans-serif;fill:#4b5563}
+    .small{font:12px Arial,sans-serif;fill:#64748b}
+    .arrow{stroke:#475569;stroke-width:2;fill:none;marker-end:url(#arrow)}
+    .chip{font:700 11px Arial,sans-serif}
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <text x="46" y="48" class="title" font-size="24">Macro AI Lab: MCP + Skill Research System</text>
+  <text x="46" y="72" class="text">A reproducible macro research agent with method selection, economic data tools, reports, artifacts, and evals.</text>
+
+  <rect x="46" y="118" width="190" height="92" rx="8" class="box"/>
+  <text x="66" y="150" class="title">Research Brief</text>
+  <text x="66" y="174" class="text">Long question</text>
+  <text x="66" y="194" class="text">Scope, sample, methods</text>
+
+  <rect x="286" y="96" width="210" height="136" rx="8" class="box"/>
+  <text x="306" y="128" class="title">Macro Research Skill</text>
+  <text x="306" y="152" class="text">Preserve brief</text>
+  <text x="306" y="172" class="text">Choose workflow</text>
+  <text x="306" y="192" class="text">Require method details</text>
+  <text x="306" y="212" class="text">Force caveats and sources</text>
+
+  <rect x="546" y="96" width="214" height="136" rx="8" class="box"/>
+  <text x="566" y="128" class="title">Planner + Method Registry</text>
+  <text x="566" y="152" class="text">Implemented methods</text>
+  <text x="566" y="172" class="text">Scaffold methods</text>
+  <text x="566" y="192" class="text">Reference methods</text>
+  <text x="566" y="212" class="text">Identification requirements</text>
+
+  <rect x="810" y="96" width="234" height="136" rx="8" class="box"/>
+  <text x="830" y="128" class="title">Econ MCP Server</text>
+  <text x="830" y="152" class="text">FRED / ALFRED / BEA / BLS</text>
+  <text x="830" y="172" class="text">Policy documents</text>
+  <text x="830" y="192" class="text">Transformations and charts</text>
+  <text x="830" y="212" class="text">HAC OLS, NKPC, GDP-GDI, panel FE</text>
+
+  <path class="arrow" d="M236 164 H286"/>
+  <path class="arrow" d="M496 164 H546"/>
+  <path class="arrow" d="M760 164 H810"/>
+
+  <rect x="86" y="318" width="220" height="112" rx="8" class="box"/>
+  <text x="106" y="350" class="title">Artifacts</text>
+  <text x="106" y="374" class="text">Memo / report</text>
+  <text x="106" y="394" class="text">Charts</text>
+  <text x="106" y="414" class="text">Data manifest and tool trace</text>
+
+  <rect x="378" y="318" width="248" height="112" rx="8" class="box"/>
+  <text x="398" y="350" class="title">Research Report</text>
+  <text x="398" y="374" class="text">Method execution details</text>
+  <text x="398" y="394" class="text">Estimand and identification</text>
+  <text x="398" y="414" class="text">Robustness and limitations</text>
+
+  <rect x="706" y="318" width="260" height="112" rx="8" class="box"/>
+  <text x="726" y="350" class="title">Evaluation</text>
+  <text x="726" y="374" class="text">Artifact checks</text>
+  <text x="726" y="394" class="text">Method-selection checks</text>
+  <text x="726" y="414" class="text">Provenance and caveats</text>
+
+  <path class="arrow" d="M927 232 C927 280 196 280 196 318"/>
+  <path class="arrow" d="M306 374 H378"/>
+  <path class="arrow" d="M626 374 H706"/>
+
+  <rect x="546" y="250" width="96" height="28" rx="8" fill="#dcf5ea" stroke="#b7e5d4"/>
+  <text x="562" y="269" class="chip" fill="#075e46">implemented</text>
+  <rect x="654" y="250" width="84" height="28" rx="8" fill="#fff3cf" stroke="#f0d57a"/>
+  <text x="673" y="269" class="chip" fill="#6b4a00">scaffold</text>
+  <rect x="750" y="250" width="86" height="28" rx="8" fill="#edf1f6" stroke="#d3dbe5"/>
+  <text x="771" y="269" class="chip" fill="#334155">reference</text>
+
+  <text x="46" y="510" class="small">Implementation boundary: diagnostics are runnable; frontier structural solvers are cataloged with explicit upgrade paths and identification requirements.</text>
+</svg>

@@ -1,0 +1,53 @@
+[
+  {
+    "tool": "plan_research",
+    "status": "ok",
+    "plan": {
+      "case_id": "payroll_revisions_2023",
+      "topic": "data_revisions",
+      "required_series": [
+        "PAYEMS"
+      ],
+      "required_tools": [
+        "get_vintage_series",
+        "make_line_chart"
+      ],
+      "required_caveats": [
+        "vintage data",
+        "latest data"
+      ],
+      "memo_slug": "payroll_revisions_2023",
+      "task_type": "real_time_data_revisions",
+      "suggested_methods": [
+        "vintage-data audit",
+        "real-time forecast evaluation"
+      ],
+      "planner_notes": []
+    }
+  },
+  {
+    "tool": "get_series",
+    "series_id": "PAYEMS",
+    "provider": "sample",
+    "status": "ok"
+  },
+  {
+    "tool": "get_vintage_series",
+    "series_id": "PAYEMS",
+    "provider": "sample",
+    "vintage_date": "2023-07-01",
+    "status": "ok"
+  },
+  {
+    "tool": "get_vintage_series",
+    "series_id": "PAYEMS",
+    "provider": "sample",
+    "vintage_date": "2024-04-01",
+    "status": "ok"
+  },
+  {
+    "tool": "make_line_chart",
+    "status": "ok",
+    "path": "examples\\payroll_revisions_2023\\charts\\payroll_revisions.svg"
+  }
+]

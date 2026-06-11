@@ -1,0 +1,3 @@
+display_name: Macro Research
+short_description: Turns detailed macro research briefs into reproducible, data-backed research reports.
+default_prompt: Use the macro-research workflow to answer the full research brief with economic data, methods/models, charts, robustness checks, limitations, and sources.
