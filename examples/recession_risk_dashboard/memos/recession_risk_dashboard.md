@@ -10,7 +10,7 @@ monitoring, not to produce a single binary recession forecast.
 The recession-risk dashboard combines labor-market deterioration, yield-curve
 information, and real-activity indicators. The Sahm-rule-style indicator is
 currently below its 0.5 percentage-point signal threshold in this sample,
-while the composite activity score is 1.17 when standardized
+while the composite activity score is 1.46 when standardized
 across the included indicators.
 
 ## Research Question and Scope
@@ -36,7 +36,7 @@ Transformations applied:
 - Sahm-rule-style value: 0.27; threshold: 0.50; signal: False.
 - Latest three-month unemployment average: 4.27.
 - Prior 12-month minimum three-month unemployment average: 4.00.
-- Composite activity score: 1.17.
+- Composite activity score: 1.46.
 - Financial conditions leading stress signal: True;
   NFCI latest=0.18,
   change=0.23,

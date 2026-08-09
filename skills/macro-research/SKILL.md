@@ -19,7 +19,9 @@ LLM for planning, synthesis, and writing.
    recession risk, policy-rule diagnostics, local-projection transmission,
    nowcasting, or data revisions.
 4. Identify required data series and policy/document sources.
-5. Retrieve data through the Econ Research MCP tools.
+5. Call `route_economic_data` when geography, frequency, vintage, or source
+   authority could change the best provider. Retrieve data through the Econ
+   Research MCP tools.
 6. Transform data with explicit units, frequency, seasonal adjustment, and
    vintage date where relevant.
 7. Generate charts before writing conclusions.
@@ -57,24 +59,31 @@ LLM for planning, synthesis, and writing.
 - Keep frequency conversions explicit.
 - Use ALFRED/vintage data when the question concerns what was known at a past
   date or revisions.
+- Use provider-native identifiers. Never invent an implicit cross-provider
+  mapping; pass an explicit mapped fallback only when equivalence is defensible.
 - Do not infer causality from correlations without identification.
-- Save important outputs: report/memo, chart files, data manifest, and tool trace.
+- Save important outputs: report/memo, chart files, data manifest, tool trace,
+  and run manifest. Verify the run manifest before presenting a result as
+  reproducible or handing artifacts to another researcher.
 
 ## MCP Tool Pattern
 
 Use these tool families when available:
 
 - Data discovery: `fred_search_series`, `fred_get_metadata`
+- Data routing: `route_economic_data`, `query_economic_data`
 - Data retrieval: `fred_get_series`, `fred_get_vintage_series`,
-  `bls_get_series`, `bea_get_data`
+  `bls_get_series`, `bea_get_data`, `world_bank_get_series`, `imf_get_series`,
+  `oecd_get_series`, `eurostat_get_series`
 - Policy text: `search_fed_communications`, `retrieve_fed_document`,
-  `compare_policy_language`, `hawkish_dovish_index`
+  `compare_policy_language`, `hawkish_dovish_index`,
+  `finbert_policy_sentiment`, `textual_policy_surprise`
 - Research methods: `list_research_methods`, `sahm_rule_indicator`,
   `composite_activity_score`, `policy_gap`, `forward_looking_policy_gap`,
   `time_varying_neutral_rate_policy_gap`, `nkpc_pressure_decomposition`,
   `estimate_nkpc_parameters`, `financial_conditions_leading_signal`,
   `communication_market_expectations_gap`, `transmission_channel_diagnostics`,
-  `gdp_gdi_discrepancy`, `local_projection_design`,
+  `gdp_gdi_discrepancy`, `dynamic_factor_nowcast`, `local_projection_design`,
   `local_projection_iv_irf`, `structural_nk_dsge_solver`,
   `tvp_svar_stochastic_volatility_diagnostic`, `midas_bridge_design`,
   `umidas_bridge_estimate`
@@ -82,7 +91,8 @@ Use these tool families when available:
   `compute_moving_average`, `compute_z_score`, `merge_series`
 - Analysis: `run_ols`, `run_iv_2sls`, `run_stationarity_test`, `run_panel_fe_ols`,
   `econometrics_engine_status`
-- Artifacts: `make_line_chart`, `save_research_artifact`
+- Artifacts: `make_line_chart`, `save_research_artifact`, `verify_research_run`
+- Discovery: `list_data_sources`
 
 ## References
 

@@ -14,6 +14,7 @@ from .bea import (
 )
 from .bls import BlsDataError, bls_get_series as fetch_bls_series
 from .charts import make_line_chart_svg
+from .data_catalog import data_source_catalog
 from .data_sources import (
     EconDataError,
     core_us_series_catalog,
@@ -23,9 +24,16 @@ from .data_sources import (
     fred_search_series as search_fred_series,
 )
 from .external_engines import optional_engine_status
+from .global_data import (
+    eurostat_get_series as fetch_eurostat_series,
+    imf_get_series as fetch_imf_series,
+    oecd_get_series as fetch_oecd_series,
+    world_bank_get_series as fetch_world_bank_series,
+)
 from .models import (
     communication_market_expectations_gap as compute_communication_market_expectations_gap,
     composite_activity_score as compute_composite_activity_score,
+    dynamic_factor_nowcast as compute_dynamic_factor_nowcast,
     estimate_nkpc_parameters as compute_estimate_nkpc_parameters,
     financial_conditions_leading_signal as compute_financial_conditions_leading_signal,
     forward_looking_policy_gap as compute_forward_looking_policy_gap,
@@ -51,6 +59,11 @@ from .policy_docs import (
     search_fed_communications as search_fed_docs,
     textual_policy_surprise as compute_textual_policy_surprise,
 )
+from .provenance import verify_run_manifest
+from .provider_router import (
+    query_economic_data as execute_routed_query,
+    route_data_request as plan_provider_route,
+)
 from .research_registry import list_research_methods as list_macro_research_methods
 from .transforms import compute_mom_annualized as transform_mom_annualized
 from .transforms import compute_yoy as transform_yoy
@@ -72,6 +85,12 @@ def core_us_series_resource() -> str:
     return json.dumps(core_us_series_catalog(), indent=2)
 
 
+@mcp.resource("macro://catalog/data-sources")
+def data_sources_resource() -> str:
+    """Economic data-source capabilities and current credential readiness."""
+    return json.dumps(data_source_catalog(), indent=2)
+
+
 @mcp.prompt()
 def macro_research_memo(question: str) -> str:
     """Prompt template for evidence-grounded macro research memos."""
@@ -86,6 +105,8 @@ identification constraints unless the data make them infeasible.
 Use available economic data tools before writing conclusions. Write a rigorous
 graduate-level macro research report rather than a short answer. The report must
 be long enough to document the method, assumptions, diagnostics, and limitations.
+Use route_economic_data when geography, frequency, vintage, or source authority
+could change the correct provider. Never invent cross-provider identifier mappings.
 It must include:
 
 1. Executive Summary and Bottom Line
@@ -103,6 +124,145 @@ It must include:
 11. Next Steps
 12. Sources
 """
+
+
+@mcp.tool()
+def list_data_sources(available_only: bool = False) -> dict[str, Any]:
+    """List supported sources, coverage, tools, vintage support, and readiness."""
+    return {"ok": True, **data_source_catalog(available_only=available_only)}
+
+
+@mcp.tool()
+def route_economic_data(
+    question: str = "",
+    indicator: str | None = None,
+    countries: list[str] | None = None,
+    start: str | None = None,
+    end: str | None = None,
+    frequency: str | None = None,
+    vintage_date: str | None = None,
+    dataset: str | None = None,
+    key: str | None = None,
+    filters: dict[str, Any] | None = None,
+    requested_provider: str | None = None,
+    require_executable: bool = False,
+) -> dict[str, Any]:
+    """Rank compatible official providers without downloading observations."""
+    try:
+        return {
+            "ok": True,
+            **plan_provider_route(
+                question=question,
+                indicator=indicator,
+                countries=countries,
+                start=start,
+                end=end,
+                frequency=frequency,
+                vintage_date=vintage_date,
+                dataset=dataset,
+                key=key,
+                filters=filters,
+                requested_provider=requested_provider,
+                require_executable=require_executable,
+            ),
+        }
+    except ValueError as exc:
+        return _error(str(exc))
+
+
+@mcp.tool()
+def query_economic_data(
+    question: str = "",
+    indicator: str | None = None,
+    countries: list[str] | None = None,
+    start: str | None = None,
+    end: str | None = None,
+    frequency: str | None = None,
+    vintage_date: str | None = None,
+    dataset: str | None = None,
+    key: str | None = None,
+    filters: dict[str, Any] | None = None,
+    provider: str | None = None,
+    fallbacks: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Select and query a provider, with only explicitly mapped fallbacks."""
+    try:
+        return execute_routed_query(
+            question=question,
+            indicator=indicator,
+            countries=countries,
+            start=start,
+            end=end,
+            frequency=frequency,
+            vintage_date=vintage_date,
+            dataset=dataset,
+            key=key,
+            filters=filters,
+            provider=provider,
+            fallbacks=fallbacks,
+        )
+    except ValueError as exc:
+        return _error(str(exc))
+
+
+@mcp.tool()
+def world_bank_get_series(
+    indicator: str,
+    countries: list[str] | None = None,
+    start: str | None = None,
+    end: str | None = None,
+    frequency: str | None = None,
+) -> dict[str, Any]:
+    """Fetch and normalize World Bank Indicators API observations."""
+    try:
+        return {
+            "ok": True,
+            **fetch_world_bank_series(indicator, countries, start, end, frequency),
+        }
+    except (EconDataError, ValueError) as exc:
+        return _error(str(exc))
+
+
+@mcp.tool()
+def imf_get_series(
+    indicator: str,
+    countries: list[str] | None = None,
+    start: str | None = None,
+    end: str | None = None,
+) -> dict[str, Any]:
+    """Fetch and normalize IMF DataMapper observations."""
+    try:
+        return {"ok": True, **fetch_imf_series(indicator, countries, start, end)}
+    except (EconDataError, ValueError) as exc:
+        return _error(str(exc))
+
+
+@mcp.tool()
+def oecd_get_series(
+    dataset: str,
+    key: str = ".",
+    start: str | None = None,
+    end: str | None = None,
+) -> dict[str, Any]:
+    """Fetch and normalize an OECD SDMX-CSV dataflow query."""
+    try:
+        return {"ok": True, **fetch_oecd_series(dataset, key, start, end)}
+    except (EconDataError, ValueError) as exc:
+        return _error(str(exc))
+
+
+@mcp.tool()
+def eurostat_get_series(
+    dataset: str,
+    filters: dict[str, Any] | None = None,
+    start: str | None = None,
+    end: str | None = None,
+) -> dict[str, Any]:
+    """Fetch and normalize a Eurostat JSON-stat dataset query."""
+    try:
+        return {"ok": True, **fetch_eurostat_series(dataset, filters, start, end)}
+    except (EconDataError, ValueError) as exc:
+        return _error(str(exc))
 
 
 @mcp.tool()
@@ -248,6 +408,8 @@ def hawkish_dovish_index(
     documents: list[dict[str, str]],
     use_embeddings: bool = False,
     model_name: str = "sentence-transformers/all-MiniLM-L6-v2",
+    cloud_provider: str | None = None,
+    cloud_model: str | None = None,
 ) -> dict[str, Any]:
     """Compute a hawkish-dovish FOMC communication index and shock series."""
     return {
@@ -256,6 +418,8 @@ def hawkish_dovish_index(
             documents=documents,
             use_embeddings=use_embeddings,
             model_name=model_name,
+            cloud_provider=cloud_provider,
+            cloud_model=cloud_model,
         ),
     }
 
@@ -265,6 +429,9 @@ def finbert_policy_sentiment(
     documents: list[dict[str, str]],
     model_name: str = "yiyanghkust/finbert-tone",
     local_files_only: bool = False,
+    device: int | None = None,
+    cloud_provider: str | None = None,
+    cloud_model: str | None = None,
 ) -> dict[str, Any]:
     """Run FinBERT-style sentence sentiment, with deterministic lexical fallback."""
     return {
@@ -273,6 +440,9 @@ def finbert_policy_sentiment(
             documents=documents,
             model_name=model_name,
             local_files_only=local_files_only,
+            device=device,
+            cloud_provider=cloud_provider,
+            cloud_model=cloud_model,
         ),
     }
 
@@ -282,6 +452,8 @@ def textual_policy_surprise(
     documents: list[dict[str, str]],
     use_embeddings: bool = False,
     model_name: str = "sentence-transformers/all-MiniLM-L6-v2",
+    cloud_provider: str | None = None,
+    cloud_model: str | None = None,
 ) -> dict[str, Any]:
     """Compute adjacent FOMC-document cosine-distance textual surprise series."""
     return {
@@ -290,6 +462,8 @@ def textual_policy_surprise(
             documents=documents,
             use_embeddings=use_embeddings,
             model_name=model_name,
+            cloud_provider=cloud_provider,
+            cloud_model=cloud_model,
         ),
     }
 
@@ -316,9 +490,34 @@ def sahm_rule_indicator(unemployment: list[dict[str, Any]]) -> dict[str, Any]:
 def composite_activity_score(
     series: dict[str, list[dict[str, Any]]],
     weights: dict[str, float],
+    method: str = "dynamic_factor",
 ) -> dict[str, Any]:
     """Compute a lightweight nowcast-style composite activity score."""
-    return {"ok": True, "score": compute_composite_activity_score(series=series, weights=weights)}
+    return {"ok": True, "score": compute_composite_activity_score(series=series, weights=weights, method=method)}
+
+
+@mcp.tool()
+def dynamic_factor_nowcast(
+    series: dict[str, list[dict[str, Any]]],
+    weights: dict[str, float] | None = None,
+    transition_phi: float = 0.85,
+    state_noise: float = 0.20,
+    observation_noise: float = 0.50,
+) -> dict[str, Any]:
+    """Estimate a one-factor activity nowcast with ragged-edge Kalman filtering."""
+    try:
+        return {
+            "ok": True,
+            "nowcast": compute_dynamic_factor_nowcast(
+                series=series,
+                weights=weights,
+                transition_phi=transition_phi,
+                state_noise=state_noise,
+                observation_noise=observation_noise,
+            ),
+        }
+    except ValueError as exc:
+        return _error(str(exc))
 
 
 @mcp.tool()
@@ -663,8 +862,12 @@ def umidas_bridge_estimate(
     lags: int = 3,
     covariance_type: str = "hac",
     hac_lags: int | None = None,
+    estimator: str = "ols",
+    regularization_alpha: float = 1.0,
+    almon_degree: int | None = None,
+    lasso_iterations: int = 1000,
 ) -> dict[str, Any]:
-    """Estimate an unrestricted MIDAS bridge by passing the MIDAS design to OLS."""
+    """Estimate a MIDAS bridge with OLS, regularization, or Almon restrictions."""
     try:
         return {
             "ok": True,
@@ -675,6 +878,10 @@ def umidas_bridge_estimate(
                 lags=lags,
                 covariance_type=covariance_type,
                 hac_lags=hac_lags,
+                estimator=estimator,
+                regularization_alpha=regularization_alpha,
+                almon_degree=almon_degree,
+                lasso_iterations=lasso_iterations,
             ),
         }
     except ValueError as exc:
@@ -812,6 +1019,12 @@ def make_line_chart(
     if save_as:
         result["artifact"] = write_artifact("charts", save_as, svg)
     return result
+
+
+@mcp.tool()
+def verify_research_run(run_manifest_path: str) -> dict[str, Any]:
+    """Verify that a completed run's request and artifact hashes still match."""
+    return verify_run_manifest(run_manifest_path)
 
 
 @mcp.tool()

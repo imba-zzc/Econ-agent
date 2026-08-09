@@ -60,7 +60,7 @@
       "prior_12m_min_3m_average": 4.0
     },
     "activity_score": {
-      "score": 1.1662123725048477,
+      "score": 1.4593086268428561,
       "components": {
         "INDPRO": {
           "z_score": 1.7905475715715105,
@@ -74,6 +74,142 @@
           "z_score": 1.5622855602524828,
           "weight": 0.3
         }
+      },
+      "method": "dynamic_factor_model",
+      "z_score_composite": {
+        "score": 1.1662123725048477,
+        "components": {
+          "INDPRO": {
+            "z_score": 1.7905475715715105,
+            "weight": 0.4
+          },
+          "HOUST": {
+            "z_score": -0.062307747331670944,
+            "weight": 0.3
+          },
+          "T10Y2Y": {
+            "z_score": 1.5622855602524828,
+            "weight": 0.3
+          }
+        }
+      },
+      "dynamic_factor_model": {
+        "status": "estimated",
+        "model_family": "dynamic_factor_model_nowcast",
+        "method": "one_factor_pca_loadings_scalar_kalman_filter",
+        "score": 1.4593086268428561,
+        "latest": {
+          "date": "2025-04-01",
+          "factor": 1.4593086268428561,
+          "variance": 0.20530455308862977,
+          "observed_indicators": 3,
+          "missing_indicators": 0
+        },
+        "loadings": {
+          "INDPRO": 0.5886711258238209,
+          "HOUST": -0.5334745974249475,
+          "T10Y2Y": 0.6073476430542935
+        },
+        "factor_path": [
+          {
+            "date": "2023-01-01",
+            "factor": -0.7212727617621253,
+            "variance": 0.3242530755711775,
+            "observed_indicators": 3,
+            "missing_indicators": 0
+          },
+          {
+            "date": "2023-04-01",
+            "factor": -0.8357518555592587,
+            "variance": 0.23241221686367367,
+            "observed_indicators": 3,
+            "missing_indicators": 0
+          },
+          {
+            "date": "2023-07-01",
+            "factor": -1.5972649979099238,
+            "variance": 0.2119542976146044,
+            "observed_indicators": 3,
+            "missing_indicators": 0
+          },
+          {
+            "date": "2023-10-01",
+            "factor": -1.29069471438767,
+            "variance": 0.2069638219266742,
+            "observed_indicators": 3,
+            "missing_indicators": 0
+          },
+          {
+            "date": "2024-01-01",
+            "factor": -0.8773199067051506,
+            "variance": 0.2057201047821591,
+            "observed_indicators": 3,
+            "missing_indicators": 0
+          },
+          {
+            "date": "2024-04-01",
+            "factor": -0.4567323175726472,
+            "variance": 0.2054085027622453,
+            "observed_indicators": 3,
+            "missing_indicators": 0
+          },
+          {
+            "date": "2024-07-01",
+            "factor": 0.12853837308691826,
+            "variance": 0.20533033030727527,
+            "observed_indicators": 3,
+            "missing_indicators": 0
+          },
+          {
+            "date": "2024-10-01",
+            "factor": 0.8464860076818822,
+            "variance": 0.20531071245866359,
+            "observed_indicators": 3,
+            "missing_indicators": 0
+          },
+          {
+            "date": "2025-01-01",
+            "factor": 1.2440631834896885,
+            "variance": 0.2053057888313162,
+            "observed_indicators": 3,
+            "missing_indicators": 0
+          },
+          {
+            "date": "2025-04-01",
+            "factor": 1.4593086268428561,
+            "variance": 0.20530455308862977,
+            "observed_indicators": 3,
+            "missing_indicators": 0
+          }
+        ],
+        "ragged_edge": {
+          "latest_indicator_dates": {
+            "INDPRO": "2025-04-01",
+            "HOUST": "2025-04-01",
+            "T10Y2Y": "2025-04-01"
+          },
+          "handles_missing_releases": true
+        },
+        "standardization": {
+          "INDPRO": {
+            "mean": 102.85,
+            "std": 0.6422616289332569
+          },
+          "HOUST": {
+            "mean": 1367.3,
+            "std": 36.913547648526006
+          },
+          "T10Y2Y": {
+            "mean": -0.265,
+            "std": 0.38725314717894804
+          }
+        },
+        "parameters": {
+          "transition_phi": 0.85,
+          "state_noise": 0.2,
+          "observation_noise": 0.5
+        },
+        "interpretation": "The latent factor is a standardized common activity signal. The Kalman filter updates on whichever indicators have been released, so ragged edges do not need to be filled with stale values."
       }
     },
     "financial_conditions_leading_signal": {
@@ -91,7 +227,7 @@
       "dynamic_factor_nowcast": {
         "label": "Dynamic factor nowcasting",
         "use_for": "Real-time GDP and activity tracking with many noisy indicators.",
-        "implementation": "The project uses a lightweight composite indicator; a production version can replace it with a Kalman-filtered dynamic factor model.",
+        "implementation": "Implemented through `dynamic_factor_nowcast`, a lightweight one-factor model that standardizes indicator panels, initializes loadings with PCA-style weights, and runs a scalar Kalman filter over ragged-edge releases. `composite_activity_score` keeps a z-score fallback.",
         "sources": [
           "https://www.newyorkfed.org/research/policy/nowcast",
           "https://www.newyorkfed.org/research/staff_reports/sr1152"
@@ -104,7 +240,7 @@
           "release calendar",
           "target GDP or activity series"
         ],
-        "next_step": "Replace the lightweight composite score with a Kalman-filtered dynamic factor estimator.",
+        "next_step": "Add vintage release calendars, estimated observation-noise parameters, and pseudo-out-of-sample forecast validation.",
         "frontier": false
       },
       "gdpnow_style_nowcast": {
@@ -131,19 +267,19 @@
       "mixed_frequency_midas": {
         "label": "MIDAS / mixed-frequency forecasting",
         "use_for": "Combining monthly, weekly, or daily indicators with quarterly macro outcomes without forcing all data onto one low-frequency calendar.",
-        "implementation": "Implemented as U-MIDAS: the bridge design is flattened into high-frequency lag columns and estimated by OLS with the same inference diagnostics as other regressions.",
+        "implementation": "Implemented as U-MIDAS plus shrinkage/restricted variants: OLS on flattened high-frequency lags, Ridge/Lasso regularization for long lag windows, and Almon polynomial lag restrictions.",
         "sources": [
           "https://www.tandfonline.com/doi/abs/10.1080/07474930600972467"
         ],
         "status": "implemented",
         "category": "forecasting",
-        "identification": "predictive mixed-frequency bridge estimated as U-MIDAS; not causal",
+        "identification": "predictive mixed-frequency bridge estimated as U-MIDAS, regularized MIDAS, or restricted Almon MIDAS; not causal",
         "required_data": [
           "low-frequency target",
           "higher-frequency predictors",
           "publication timing"
         ],
-        "next_step": "Add rolling pseudo-out-of-sample validation and compare U-MIDAS against restricted MIDAS lag polynomials.",
+        "next_step": "Add rolling pseudo-out-of-sample validation, lag-length selection, and forecast-combination comparisons across OLS, Ridge, Lasso, and Almon MIDAS.",
         "frontier": false
       },
       "favar_high_dimensional_information": {

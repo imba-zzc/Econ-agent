@@ -4,6 +4,19 @@ Use official sources whenever possible. Prefer FRED/ALFRED for quick series
 access, then provider-native APIs when exact release tables or survey details
 matter.
 
+## International Provider Choice
+
+- World Bank: broad cross-country development, poverty, population, and growth
+  indicators.
+- IMF: WEO projections, fiscal/debt measures, and international macro series.
+- OECD: harmonized member-country statistics using dataset-native SDMX keys.
+- Eurostat: official EU, euro-area, and member-state statistics using dataset
+  codes and dimension filters.
+
+Call `route_economic_data` when geography, frequency, vintage, or source
+authority is material. Use provider-native IDs and make cross-provider fallback
+mappings explicit.
+
 ## Inflation
 
 - `CPIAUCSL`: CPI, all urban consumers

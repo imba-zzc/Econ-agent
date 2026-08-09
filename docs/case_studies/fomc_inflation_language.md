@@ -11,13 +11,16 @@ communication moved market expectations or mostly followed market pricing.
 - Topic: monetary policy
 - Required series: `DGS2`
 - Required tools: `search_fed_communications`, `compare_policy_language`,
-  `hawkish_dovish_index`, `communication_market_expectations_gap`
+  `hawkish_dovish_index`, `finbert_policy_sentiment`,
+  `textual_policy_surprise`, `communication_market_expectations_gap`
 - Required caveats: committee language, individual speakers
 
 ## Method
 
 The workflow scores official FOMC statement language with a transparent
-dictionary and a hawkish/dovish communication index. It then aligns the dated
+dictionary, a hawkish/dovish communication index, and a FinBERT-style semantic
+fallback. It can also compute adjacent-meeting textual surprise so communication
+novelty can be treated as a dated policy-text shock. It then aligns the dated
 communication shock with changes in `DGS2`, using the two-year Treasury yield as
 a broad market-implied policy-expectation proxy.
 
@@ -44,5 +47,6 @@ fed funds futures, OIS, or SOFR surprises around the announcement.
 
 - Replace DGS2 with narrow-window fed funds futures, OIS, or SOFR surprises.
 - Add FOMC minutes, SEP materials, and press conferences.
-- Compare lexical scores with Sentence-BERT or FinBERT-style embeddings.
+- Compare lexical scores with local Sentence-BERT/FinBERT models or cloud API
+  embeddings when local hardware is limited.
 - Validate scores against human-coded hawkish/dovish labels.

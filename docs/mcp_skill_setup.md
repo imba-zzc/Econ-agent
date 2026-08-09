@@ -89,9 +89,12 @@ The skill asks the agent to:
 - `search_fed_communications`
 - `compare_policy_language`
 - `hawkish_dovish_index`
+- `finbert_policy_sentiment`
+- `textual_policy_surprise`
 - `compute_yoy`
 - `compute_mom_annualized`
 - `composite_activity_score`
+- `dynamic_factor_nowcast`
 - `sahm_rule_indicator`
 - `policy_gap`
 - `forward_looking_policy_gap`
@@ -103,8 +106,12 @@ The skill asks the agent to:
 - `transmission_channel_diagnostics`
 - `gdp_gdi_discrepancy`
 - `local_projection_design`
+- `local_projection_iv_irf`
+- `structural_nk_dsge_solver`
+- `tvp_svar_stochastic_volatility_diagnostic`
 - `midas_bridge_design`
 - `umidas_bridge_estimate`
+- `run_iv_2sls`
 - `run_stationarity_test`
 - `run_ols`
 - `run_panel_fe_ols`

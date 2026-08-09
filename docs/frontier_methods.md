@@ -9,9 +9,9 @@ design, state identification requirements, and avoid overstating conclusions.
 
 | Method | Use Case | Project Status |
 | --- | --- | --- |
-| Dynamic factor nowcasting | Real-time activity tracking with many noisy indicators. | Lightweight composite implemented; factor model is an upgrade path. |
+| Dynamic factor nowcasting | Real-time activity tracking with many noisy indicators. | Implemented through `dynamic_factor_nowcast`: standardized indicators, PCA-style loadings, scalar Kalman filtering, and ragged-edge handling. |
 | GDP-GDI statistical discrepancy | Compare expenditure-side GDP and income-side GDI in real time. | Implemented through `gdp_gdi_discrepancy`; release-vintage tracking is an upgrade path. |
-| MIDAS / mixed-frequency forecasting | Monthly, weekly, or daily indicators mapped to quarterly outcomes. | U-MIDAS implemented through `umidas_bridge_estimate`; restricted lag-polynomial MIDAS remains an upgrade path. |
+| MIDAS / mixed-frequency forecasting | Monthly, weekly, or daily indicators mapped to quarterly outcomes. | Implemented through `umidas_bridge_estimate` with unrestricted OLS, Ridge/Lasso shrinkage, and restricted Almon polynomial lag weights. |
 | FAVAR | Monetary transmission or forecasting with large information sets. | Scaffold method in registry; PCA extraction is an upgrade path. |
 | Large Bayesian VAR | High-dimensional forecasting and structural analysis with shrinkage. | Scaffold method in registry; shrinkage prior estimation is an upgrade path. |
 | TVP-SVAR with stochastic volatility | Regime changes, evolving shock transmission, changing volatility. | Implemented as rolling VAR(1) coefficient paths with residual-volatility proxies; full Bayesian state-space/Gibbs estimation remains an upgrade path. |

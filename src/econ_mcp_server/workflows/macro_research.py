@@ -37,6 +37,7 @@ from ..providers import (
     safe_get_series,
     safe_get_vintage_series,
 )
+from ..provenance import finalize_workflow_run
 from ..research_registry import list_research_methods
 from ..transforms import compute_yoy, run_ols, run_stationarity_test
 from .planner import ResearchPlan, plan_research
@@ -1395,6 +1396,10 @@ Composite-score components:
 
 {json.dumps(score["components"], indent=2)}
 
+Dynamic-factor nowcast:
+
+{json.dumps(score["dynamic_factor_model"], indent=2)}
+
 Latest observed inputs:
 
 {_indicator_bullets(loaded)}
@@ -1408,22 +1413,25 @@ The workflow follows the logic of nowcasting: higher-frequency indicators arrive
 before final GDP estimates and can provide an early read on activity. The
 workflow also compares GDP with GDI because production-side and income-side
 measures are theoretically equivalent but can diverge materially in real time.
-This implementation uses a simple weighted composite rather than a full dynamic
-factor model. The design is transparent and easy to evaluate, while leaving room
-for a more formal model later.
+This implementation records both a transparent weighted z-score composite and a
+lightweight one-factor dynamic factor model. The dynamic factor layer uses a
+Kalman-filter update so ragged-edge monthly releases can update the latent
+activity signal without forcing every indicator onto the same release calendar.
 
 ## Method / Model Used
-- Nowcast-style composite: standardize recent values of GDP, GDI, industrial
-  production, retail sales, housing starts, and unemployment, then combine them
-  into an activity score.
+- Dynamic-factor nowcast: standardize recent values of GDP, GDI, industrial
+  production, retail sales, housing starts, and unemployment, initialize
+  loadings from the indicator panel, and run a one-factor Kalman filter.
+- Z-score fallback: retain the transparent weighted composite as an auditable
+  fallback and component-contribution view.
 - GDP-GDI statistical discrepancy: compare annualized growth in real GDP and
   real GDI to detect whether income-side data tell a weaker or stronger story
   than production-side GDP.
 - Bridge-model logic: monthly indicators are used as early signals for quarterly
   growth before final GDP data are fully observed.
-- Dynamic-factor reference: the demo uses a transparent weighted composite; a
-  production version can replace it with a dynamic factor or mixed-frequency
-  state-space model.
+- Dynamic-factor boundary: this is a lightweight one-factor implementation, not
+  a full New York Fed-style production nowcast with a full release calendar and
+  estimated state-space parameters.
 - Release-calendar discipline: a full implementation should only use indicators
   already released by the nowcast date.
 
@@ -1792,8 +1800,18 @@ def _run_monetary_transmission_lp(
     start: str,
     end: str,
     strict_live: bool = False,
+    workflow_options: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     folders = _prepare_dirs(output_dir)
+    workflow_options = workflow_options or {}
+    dsge_options = workflow_options.get("dsge", {}) if isinstance(workflow_options.get("dsge"), dict) else {}
+    bootstrap_options = (
+        workflow_options.get("bootstrap", {}) if isinstance(workflow_options.get("bootstrap"), dict) else {}
+    )
+    bootstrap_replications = int(bootstrap_options.get("replications", 100))
+    bootstrap_block_length = bootstrap_options.get("block_length")
+    if bootstrap_block_length is not None:
+        bootstrap_block_length = int(bootstrap_block_length)
     trace: list[dict[str, Any]] = [{"tool": "plan_research", "status": "ok", "plan": plan.as_dict()}]
     loaded = _load_required_series(plan, live, start, end, trace, strict_live=strict_live)
 
@@ -1878,15 +1896,15 @@ def _run_monetary_transmission_lp(
         }
     )
     structural_dsge = structural_nk_dsge_solver(
-        beta=0.99,
-        sigma=1.0,
-        kappa=0.10,
-        phi_pi=1.5,
-        phi_x=0.5,
-        rho_i=0.75,
-        shock_size=0.25,
-        shock_persistence=0.0,
-        horizons=8,
+        beta=float(dsge_options.get("beta", 0.99)),
+        sigma=float(dsge_options.get("sigma", 1.0)),
+        kappa=float(dsge_options.get("kappa", 0.10)),
+        phi_pi=float(dsge_options.get("phi_pi", 1.5)),
+        phi_x=float(dsge_options.get("phi_x", 0.5)),
+        rho_i=float(dsge_options.get("rho_i", 0.75)),
+        shock_size=float(dsge_options.get("shock_size", 0.25)),
+        shock_persistence=float(dsge_options.get("shock_persistence", 0.0)),
+        horizons=int(dsge_options.get("horizons", 8)),
     )
     trace.append(
         {
@@ -1936,7 +1954,8 @@ def _run_monetary_transmission_lp(
             controls=controls,
             horizons=horizons,
             covariance_type="hac",
-            bootstrap_replications=100,
+            bootstrap_replications=bootstrap_replications,
+            bootstrap_block_length=bootstrap_block_length,
             bootstrap_seed=20260611,
         )
         iv_rows_by_horizon = {row["horizon"]: row for row in iv_irf_all["horizons"]}
@@ -2616,6 +2635,13 @@ that can be upgraded with externally identified shocks and robust inference.
                     "outcome": "annualized_real_gdp_growth",
                     "shock": "quarterly_change_in_fed_funds_rate",
                     "instrument": "MPHFISURP",
+                    "workflow_options": {
+                        "dsge": dsge_options,
+                        "bootstrap": {
+                            "replications": bootstrap_replications,
+                            "block_length": bootstrap_block_length,
+                        },
+                    },
                     "controls": ["lagged_real_gdp_growth", "unemployment_rate"],
                     "aligned_dates": dates,
                     "stationarity_tests": stationarity_tests,
@@ -2648,19 +2674,43 @@ def run_workflow(
     end: str = "2025-12-31",
     case_id: str | None = None,
     strict_live: bool = False,
+    workflow_options: dict[str, Any] | None = None,
+    live_requested: bool | None = None,
 ) -> dict[str, Any]:
     output_path = Path(output_dir)
     plan = plan_research(question, requested_case=case_id)
     if plan.case_id == "payroll_revisions_2023":
-        return _run_payroll_revisions(question, plan, output_path, live, start, end, strict_live)
-    if plan.case_id == "fomc_inflation_language":
-        return _run_fomc_language(question, plan, output_path, live, start, end, strict_live)
-    if plan.case_id == "recession_risk_dashboard":
-        return _run_recession_risk(question, plan, output_path, live, start, end, strict_live)
-    if plan.case_id == "gdp_nowcast_activity":
-        return _run_gdp_nowcast(question, plan, output_path, live, start, end, strict_live)
-    if plan.case_id == "monetary_policy_rule_gap":
-        return _run_policy_rule(question, plan, output_path, live, start, end, strict_live)
-    if plan.case_id == "monetary_policy_transmission_lp":
-        return _run_monetary_transmission_lp(question, plan, output_path, live, start, end, strict_live)
-    return _run_disinflation(question, plan, output_path, live, start, end, strict_live)
+        result = _run_payroll_revisions(question, plan, output_path, live, start, end, strict_live)
+    elif plan.case_id == "fomc_inflation_language":
+        result = _run_fomc_language(question, plan, output_path, live, start, end, strict_live)
+    elif plan.case_id == "recession_risk_dashboard":
+        result = _run_recession_risk(question, plan, output_path, live, start, end, strict_live)
+    elif plan.case_id == "gdp_nowcast_activity":
+        result = _run_gdp_nowcast(question, plan, output_path, live, start, end, strict_live)
+    elif plan.case_id == "monetary_policy_rule_gap":
+        result = _run_policy_rule(question, plan, output_path, live, start, end, strict_live)
+    elif plan.case_id == "monetary_policy_transmission_lp":
+        result = _run_monetary_transmission_lp(
+            question,
+            plan,
+            output_path,
+            live,
+            start,
+            end,
+            strict_live,
+            workflow_options=workflow_options,
+        )
+    else:
+        result = _run_disinflation(question, plan, output_path, live, start, end, strict_live)
+    return finalize_workflow_run(
+        result=result,
+        output_dir=output_path,
+        question=question,
+        requested_case_id=case_id,
+        start=start,
+        end=end,
+        live_requested=live if live_requested is None else live_requested,
+        strict_live=strict_live,
+        workflow_options=workflow_options,
+        data_strategy=plan.data_strategy,
+    )

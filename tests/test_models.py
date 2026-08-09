@@ -3,6 +3,7 @@ import unittest
 from econ_mcp_server.models import (
     communication_market_expectations_gap,
     composite_activity_score,
+    dynamic_factor_nowcast,
     estimate_nkpc_parameters,
     financial_conditions_leading_signal,
     forward_looking_policy_gap,
@@ -46,6 +47,35 @@ class ModelTests(unittest.TestCase):
         )
 
         self.assertIsNotNone(result["score"])
+        self.assertIn("dynamic_factor_model", result)
+
+    def test_dynamic_factor_nowcast_handles_ragged_edge(self):
+        result = dynamic_factor_nowcast(
+            {
+                "production": [
+                    {"date": "2025-01-01", "value": 100.0},
+                    {"date": "2025-02-01", "value": 101.0},
+                    {"date": "2025-03-01", "value": 102.5},
+                    {"date": "2025-04-01", "value": 103.0},
+                ],
+                "sales": [
+                    {"date": "2025-01-01", "value": 50.0},
+                    {"date": "2025-02-01", "value": 50.5},
+                    {"date": "2025-03-01", "value": 51.5},
+                ],
+                "housing": [
+                    {"date": "2025-01-01", "value": 1.1},
+                    {"date": "2025-02-01", "value": 1.2},
+                    {"date": "2025-04-01", "value": 1.3},
+                ],
+            },
+            weights={"production": 1.0, "sales": 0.8, "housing": 0.5},
+        )
+
+        self.assertEqual(result["status"], "estimated")
+        self.assertEqual(result["model_family"], "dynamic_factor_model_nowcast")
+        self.assertTrue(result["factor_path"])
+        self.assertTrue(result["ragged_edge"]["handles_missing_releases"])
 
     def test_policy_gap(self):
         result = policy_gap(
@@ -344,6 +374,57 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(result["model_family"], "U-MIDAS / unrestricted mixed-frequency bridge")
         self.assertIn("x_lag_0", result["lag_coefficients"])
         self.assertEqual(result["model"]["nobs"], 5)
+
+    def test_umidas_bridge_regularized_and_almon(self):
+        low_frequency_y = [
+            {"date": "2024-03-31", "value": 1.0},
+            {"date": "2024-06-30", "value": 1.4},
+            {"date": "2024-09-30", "value": 1.8},
+            {"date": "2024-12-31", "value": 2.5},
+            {"date": "2025-03-31", "value": 2.8},
+        ]
+        high_frequency_x = [
+            {"date": f"2024-{month:02d}-28", "value": 10.0 + month}
+            for month in range(1, 13)
+        ] + [
+            {"date": "2025-01-28", "value": 23.0},
+            {"date": "2025-02-28", "value": 24.0},
+            {"date": "2025-03-28", "value": 25.0},
+        ]
+
+        ridge = umidas_bridge_estimate(
+            low_frequency_y=low_frequency_y,
+            high_frequency_x=high_frequency_x,
+            high_frequency_per_low=3,
+            lags=4,
+            estimator="ridge",
+            regularization_alpha=0.5,
+        )
+        lasso = umidas_bridge_estimate(
+            low_frequency_y=low_frequency_y,
+            high_frequency_x=high_frequency_x,
+            high_frequency_per_low=3,
+            lags=4,
+            estimator="lasso",
+            regularization_alpha=0.1,
+            lasso_iterations=50,
+        )
+        almon = umidas_bridge_estimate(
+            low_frequency_y=low_frequency_y,
+            high_frequency_x=high_frequency_x,
+            high_frequency_per_low=3,
+            lags=4,
+            estimator="almon",
+            almon_degree=1,
+        )
+
+        self.assertEqual(ridge["estimator"], "ridge")
+        self.assertTrue(ridge["regularization"]["enabled"])
+        self.assertEqual(lasso["estimator"], "lasso")
+        self.assertTrue(lasso["regularization"]["enabled"])
+        self.assertEqual(almon["estimator"], "restricted_almon_polynomial")
+        self.assertEqual(almon["restriction"]["degree"], 1)
+        self.assertEqual(len(almon["lag_coefficients"]), 4)
 
 
 if __name__ == "__main__":

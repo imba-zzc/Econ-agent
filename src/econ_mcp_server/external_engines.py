@@ -60,12 +60,12 @@ FRONTIER_ENGINE_PATHS = {
     "dynamic_factor_nowcast": {
         "current_status": "implemented_lightweight",
         "recommended_engine": "statsmodels state-space dynamic factor models",
-        "next_step": "Replace the composite score with Kalman-filtered factor estimation.",
+        "next_step": "Benchmark the lightweight Kalman factor against a full state-space dynamic-factor backend.",
     },
     "macro_text_embeddings": {
-        "current_status": "scaffold",
+        "current_status": "implemented_lightweight",
         "recommended_engine": "sentence-transformers or transformers/FinBERT",
-        "next_step": "Use embeddings to build communication shocks for local projections.",
+        "next_step": "Validate local or cloud embedding scores against hand-coded FOMC language and market-event surprises.",
     },
 }
 

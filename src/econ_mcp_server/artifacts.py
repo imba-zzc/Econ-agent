@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 
 def output_root() -> Path:
@@ -17,7 +19,7 @@ def _safe_name(name: str) -> str:
     return cleaned.strip("._") or "artifact"
 
 
-def save_artifact(kind: str, name: str, content: Any) -> dict[str, str]:
+def save_artifact(kind: str, name: str, content: Any) -> dict[str, Any]:
     folder = output_root().joinpath(_safe_name(kind))
     folder.mkdir(parents=True, exist_ok=True)
 
@@ -32,6 +34,17 @@ def save_artifact(kind: str, name: str, content: Any) -> dict[str, str]:
         body = str(content)
 
     path = folder.joinpath(safe_name)
-    path.write_text(body, encoding="utf-8")
-    return {"path": str(path), "kind": kind, "name": safe_name}
-
+    temporary = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
+    try:
+        temporary.write_text(body, encoding="utf-8")
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+    encoded = path.read_bytes()
+    return {
+        "path": str(path),
+        "kind": kind,
+        "name": safe_name,
+        "bytes": len(encoded),
+        "sha256": hashlib.sha256(encoded).hexdigest(),
+    }

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any
+
+from ..provider_router import recommend_data_strategy
 
 
 @dataclass(frozen=True)
@@ -15,6 +17,7 @@ class ResearchPlan:
     task_type: str | None = None
     suggested_methods: list[str] = field(default_factory=list)
     planner_notes: list[str] = field(default_factory=list)
+    data_strategy: dict[str, Any] = field(default_factory=dict)
 
     def as_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -433,7 +436,7 @@ def _overlay_task(base_plan: ResearchPlan, task: dict[str, Any]) -> ResearchPlan
     )
 
 
-def plan_research(question: str, requested_case: str | None = None) -> ResearchPlan:
+def _plan_research_case(question: str, requested_case: str | None = None) -> ResearchPlan:
     if requested_case in BASE_PLAN_CONFIGS:
         return _make_plan(requested_case)
 
@@ -491,3 +494,10 @@ def plan_research(question: str, requested_case: str | None = None) -> ResearchP
         return _make_plan("monetary_policy_rule_gap")
 
     return _make_plan("inflation_disinflation_2022")
+
+
+def plan_research(question: str, requested_case: str | None = None) -> ResearchPlan:
+    """Select the research workflow and attach an explainable provider strategy."""
+
+    plan = _plan_research_case(question, requested_case=requested_case)
+    return replace(plan, data_strategy=recommend_data_strategy(question, topic=plan.topic))

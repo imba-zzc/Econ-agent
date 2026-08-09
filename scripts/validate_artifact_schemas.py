@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,11 @@ from jsonschema import Draft202012Validator
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_DIR = REPO_ROOT / "schemas"
+SRC_ROOT = REPO_ROOT / "src"
+if str(SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(SRC_ROOT))
+
+from econ_mcp_server.provenance import verify_run_manifest
 
 
 def _read_json(path: Path) -> Any:
@@ -140,6 +146,14 @@ def main() -> int:
                 checked += 1
             if trace_path.exists():
                 errors.extend(_validate_json(trace_path, SCHEMA_DIR / "tool_trace.schema.json"))
+                checked += 1
+            run_manifest_path = artifact_dir / "run_manifest.json"
+            if run_manifest_path.exists():
+                errors.extend(
+                    _validate_json(run_manifest_path, SCHEMA_DIR / "run_manifest.schema.json")
+                )
+                verification = verify_run_manifest(run_manifest_path)
+                errors.extend(f"{run_manifest_path}: {error}" for error in verification["errors"])
                 checked += 1
             errors.extend(_validate_consistency(artifact_dir))
 

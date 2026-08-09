@@ -5,9 +5,10 @@ full-scale structural model estimation.
 
 ## Nowcasting
 
-- Dynamic-factor nowcasting is represented by a simple standardized composite in
-  the workflow layer. A production implementation can replace it with a
-  Kalman-filtered factor model.
+- `dynamic_factor_nowcast` estimates a lightweight one-factor activity signal:
+  indicators are standardized, loadings are initialized from the panel, and a
+  scalar Kalman filter updates the factor when ragged-edge releases arrive. The
+  workflow still stores the weighted z-score composite as an auditable fallback.
 - The nowcast workflow also compares real GDP and real GDI growth through
   `gdp_gdi_discrepancy`. GDP and GDI are theoretically equivalent measures of
   aggregate activity, but in real time their statistical discrepancy can carry
@@ -16,11 +17,10 @@ full-scale structural model estimation.
 - `midas_bridge_design` prepares a mixed-frequency bridge design matrix when
   monthly, weekly, or daily indicators must be mapped to quarterly outcomes
   without discarding release-timing information.
-- `umidas_bridge_estimate` turns that design into an implemented U-MIDAS
-  estimator by passing the flattened high-frequency lag matrix to OLS. This is
-  unrestricted MIDAS: one coefficient per lag rather than a constrained lag
-  polynomial. Production forecasting should still use rolling pseudo-out-of-
-  sample validation.
+- `umidas_bridge_estimate` turns that design into implemented MIDAS estimates:
+  unrestricted OLS, Ridge/Lasso shrinkage for long lag windows, or restricted
+  Almon polynomial lag weights. Production forecasting should still use rolling
+  pseudo-out-of-sample validation.
 - FAVAR and large Bayesian VAR methods are recorded for high-dimensional
   forecasting and structural analysis with large macro information sets.
 - References:

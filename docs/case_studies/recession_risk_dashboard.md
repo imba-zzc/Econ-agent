@@ -11,15 +11,17 @@ yield-curve information, financial conditions, and real-activity indicators.
 - Topic: recession risk
 - Required series: `UNRATE`, `T10Y2Y`, `INDPRO`, `HOUST`, `NFCI`
 - Required tools: `sahm_rule_indicator`, `composite_activity_score`,
-  `financial_conditions_leading_signal`, `make_line_chart`
+  `dynamic_factor_nowcast`, `financial_conditions_leading_signal`,
+  `make_line_chart`
 - Required caveats: indicator is not a forecast, pandemic distortions
 
 ## Method
 
 The workflow combines a Sahm-rule-style unemployment deterioration signal,
-yield-curve information, a real-activity composite, and an NFCI financial
-conditions leading signal. The NFCI layer matters because credit and market
-stress can tighten before unemployment and production data fully deteriorate.
+yield-curve information, a real-activity factor with a z-score fallback, and an
+NFCI financial conditions leading signal. The NFCI layer matters because credit
+and market stress can tighten before unemployment and production data fully
+deteriorate.
 
 The dashboard is a monitoring framework, not a recession probability model.
 Formal probabilities would require a probit, logit, or machine-learning model

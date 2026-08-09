@@ -63,6 +63,13 @@
       "outcome": "annualized_real_gdp_growth",
       "shock": "quarterly_change_in_fed_funds_rate",
       "instrument": "MPHFISURP",
+      "workflow_options": {
+        "dsge": {},
+        "bootstrap": {
+          "replications": 100,
+          "block_length": null
+        }
+      },
       "controls": [
         "lagged_real_gdp_growth",
         "unemployment_rate"
@@ -3242,7 +3249,10 @@
           "requested": false,
           "model_name": null,
           "status": "not_used",
-          "issue": null
+          "issue": null,
+          "cloud": {
+            "status": "not_requested"
+          }
         },
         "interpretation": "Textual surprise is the cosine distance from the previous policy document. It can be aligned as an external instrument for LP-IV, but causal interpretation requires an exclusion restriction."
       },
@@ -4486,7 +4496,7 @@
       "dynamic_factor_nowcast": {
         "label": "Dynamic factor nowcasting",
         "use_for": "Real-time GDP and activity tracking with many noisy indicators.",
-        "implementation": "The project uses a lightweight composite indicator; a production version can replace it with a Kalman-filtered dynamic factor model.",
+        "implementation": "Implemented through `dynamic_factor_nowcast`, a lightweight one-factor model that standardizes indicator panels, initializes loadings with PCA-style weights, and runs a scalar Kalman filter over ragged-edge releases. `composite_activity_score` keeps a z-score fallback.",
         "sources": [
           "https://www.newyorkfed.org/research/policy/nowcast",
           "https://www.newyorkfed.org/research/staff_reports/sr1152"
@@ -4499,7 +4509,7 @@
           "release calendar",
           "target GDP or activity series"
         ],
-        "next_step": "Replace the lightweight composite score with a Kalman-filtered dynamic factor estimator.",
+        "next_step": "Add vintage release calendars, estimated observation-noise parameters, and pseudo-out-of-sample forecast validation.",
         "frontier": false
       },
       "gdpnow_style_nowcast": {
@@ -4526,19 +4536,19 @@
       "mixed_frequency_midas": {
         "label": "MIDAS / mixed-frequency forecasting",
         "use_for": "Combining monthly, weekly, or daily indicators with quarterly macro outcomes without forcing all data onto one low-frequency calendar.",
-        "implementation": "Implemented as U-MIDAS: the bridge design is flattened into high-frequency lag columns and estimated by OLS with the same inference diagnostics as other regressions.",
+        "implementation": "Implemented as U-MIDAS plus shrinkage/restricted variants: OLS on flattened high-frequency lags, Ridge/Lasso regularization for long lag windows, and Almon polynomial lag restrictions.",
         "sources": [
           "https://www.tandfonline.com/doi/abs/10.1080/07474930600972467"
         ],
         "status": "implemented",
         "category": "forecasting",
-        "identification": "predictive mixed-frequency bridge estimated as U-MIDAS; not causal",
+        "identification": "predictive mixed-frequency bridge estimated as U-MIDAS, regularized MIDAS, or restricted Almon MIDAS; not causal",
         "required_data": [
           "low-frequency target",
           "higher-frequency predictors",
           "publication timing"
         ],
-        "next_step": "Add rolling pseudo-out-of-sample validation and compare U-MIDAS against restricted MIDAS lag polynomials.",
+        "next_step": "Add rolling pseudo-out-of-sample validation, lag-length selection, and forecast-combination comparisons across OLS, Ridge, Lasso, and Almon MIDAS.",
         "frontier": false
       },
       "favar_high_dimensional_information": {

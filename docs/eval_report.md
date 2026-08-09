@@ -7,7 +7,7 @@ and causal caution.
 ## Summary
 
 - Cases evaluated: 7
-- Checks passed: 228 / 228
+- Checks passed: 229 / 229
 - Numeric artifact checks passed: 81 / 81
 - Method-selection cases passed: 16 / 16
 - Planner task cases passed: 10 / 10
@@ -21,7 +21,7 @@ and causal caution.
 | Payroll Revisions 2023 | PASS | 23 / 23 | `examples\payroll_revisions_2023` |
 | Fomc Inflation Language | PASS | 32 / 32 | `examples\fomc_inflation_language` |
 | Recession Risk Dashboard | PASS | 30 / 30 | `examples\recession_risk_dashboard` |
-| Gdp Nowcast Activity | PASS | 29 / 29 | `examples\gdp_nowcast_activity` |
+| Gdp Nowcast Activity | PASS | 30 / 30 | `examples\gdp_nowcast_activity` |
 | Monetary Policy Rule Gap | PASS | 31 / 31 | `examples\monetary_policy_rule_gap` |
 | Monetary Policy Transmission Lp | PASS | 53 / 53 | `examples\monetary_policy_transmission_lp` |
 
@@ -58,6 +58,7 @@ and causal caution.
 | manifest_includes:communication_market_expectations_gap | 1 / 7 |
 | manifest_includes:covariance_type | 1 / 7 |
 | manifest_includes:durbin_watson | 1 / 7 |
+| manifest_includes:dynamic_factor_model | 1 / 7 |
 | manifest_includes:estimated_nkpc_parameters | 1 / 7 |
 | manifest_includes:financial_conditions_leading_signal | 1 / 7 |
 | manifest_includes:finbert_policy_sentiment | 1 / 7 |
@@ -344,6 +345,7 @@ and causal caution.
 | includes_caveat:nowcast is not an official forecast | PASS |
 | includes_caveat:indicator weights are simplified | PASS |
 | manifest_includes:gdp_gdi_discrepancy | PASS |
+| manifest_includes:dynamic_factor_model | PASS |
 | stat_consistency_discusses_serial_autocorrelation_if_flagged | PASS |
 | stat_consistency_discusses_multicollinearity_if_flagged | PASS |
 | stat_consistency_discusses_weak_iv_if_flagged | PASS |

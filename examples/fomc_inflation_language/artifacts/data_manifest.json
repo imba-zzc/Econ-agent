@@ -215,7 +215,10 @@
       "requested": false,
       "model_name": null,
       "status": "not_used",
-      "issue": null
+      "issue": null,
+      "cloud": {
+        "status": "not_requested"
+      }
     },
     "interpretation": "Positive values are more hawkish and negative values are more dovish. The shock_series output can be aligned with macro outcomes for local projections, but causal use still requires an identification strategy."
   },
@@ -304,6 +307,13 @@
       "requested": "yiyanghkust/finbert-tone",
       "status": "fallback",
       "issue": "No module named 'transformers'",
+      "device": -1,
+      "device_source": "cpu",
+      "cloud": {
+        "provider": null,
+        "model": null,
+        "statuses": []
+      },
       "label_mapping": {
         "positive": "hawkish",
         "negative": "dovish",
@@ -377,7 +387,10 @@
       "requested": false,
       "model_name": null,
       "status": "not_used",
-      "issue": null
+      "issue": null,
+      "cloud": {
+        "status": "not_requested"
+      }
     },
     "interpretation": "Textual surprise is the cosine distance from the previous policy document. It can be aligned as an external instrument for LP-IV, but causal interpretation requires an exclusion restriction."
   },

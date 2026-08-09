@@ -4,7 +4,7 @@ RESEARCH_METHODS = {
     "dynamic_factor_nowcast": {
         "label": "Dynamic factor nowcasting",
         "use_for": "Real-time GDP and activity tracking with many noisy indicators.",
-        "implementation": "The project uses a lightweight composite indicator; a production version can replace it with a Kalman-filtered dynamic factor model.",
+        "implementation": "Implemented through `dynamic_factor_nowcast`, a lightweight one-factor model that standardizes indicator panels, initializes loadings with PCA-style weights, and runs a scalar Kalman filter over ragged-edge releases. `composite_activity_score` keeps a z-score fallback.",
         "sources": [
             "https://www.newyorkfed.org/research/policy/nowcast",
             "https://www.newyorkfed.org/research/staff_reports/sr1152",
@@ -22,7 +22,7 @@ RESEARCH_METHODS = {
     "mixed_frequency_midas": {
         "label": "MIDAS / mixed-frequency forecasting",
         "use_for": "Combining monthly, weekly, or daily indicators with quarterly macro outcomes without forcing all data onto one low-frequency calendar.",
-        "implementation": "Implemented as U-MIDAS: the bridge design is flattened into high-frequency lag columns and estimated by OLS with the same inference diagnostics as other regressions.",
+        "implementation": "Implemented as U-MIDAS plus shrinkage/restricted variants: OLS on flattened high-frequency lags, Ridge/Lasso regularization for long lag windows, and Almon polynomial lag restrictions.",
         "sources": [
             "https://www.tandfonline.com/doi/abs/10.1080/07474930600972467",
         ],
@@ -347,7 +347,7 @@ METHOD_CATEGORIES = {
 METHOD_IDENTIFICATION = {
     "dynamic_factor_nowcast": "predictive latent-factor signal; not causal",
     "gdpnow_style_nowcast": "predictive accounting bridge from expenditure components; not causal",
-    "mixed_frequency_midas": "predictive mixed-frequency bridge estimated as U-MIDAS; not causal",
+    "mixed_frequency_midas": "predictive mixed-frequency bridge estimated as U-MIDAS, regularized MIDAS, or restricted Almon MIDAS; not causal",
     "favar_high_dimensional_information": "structural only after shock identification is added",
     "large_bayesian_var": "forecasting or structural analysis depending on restrictions and shocks",
     "tvp_svar_stochastic_volatility": "rolling time-varying coefficients are diagnostic unless structural restrictions identify shocks",
@@ -415,9 +415,9 @@ METHOD_REQUIRED_DATA = {
 }
 
 METHOD_NEXT_STEPS = {
-    "dynamic_factor_nowcast": "Replace the lightweight composite score with a Kalman-filtered dynamic factor estimator.",
+    "dynamic_factor_nowcast": "Add vintage release calendars, estimated observation-noise parameters, and pseudo-out-of-sample forecast validation.",
     "gdpnow_style_nowcast": "Map BEA expenditure subcomponents into a formal bridge equation with release timing.",
-    "mixed_frequency_midas": "Add rolling pseudo-out-of-sample validation and compare U-MIDAS against restricted MIDAS lag polynomials.",
+    "mixed_frequency_midas": "Add rolling pseudo-out-of-sample validation, lag-length selection, and forecast-combination comparisons across OLS, Ridge, Lasso, and Almon MIDAS.",
     "favar_high_dimensional_information": "Add PCA factor extraction and compare impulse responses with a small VAR.",
     "large_bayesian_var": "Add Minnesota-style priors and rolling forecast evaluation.",
     "tvp_svar_stochastic_volatility": "Replace the rolling proxy with a Bayesian state-space/Gibbs estimator and compare regime-specific impulse responses.",

@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from econ_mcp_server.data_sources import EconDataError
 from econ_mcp_server.providers import SampleProvider
+from econ_mcp_server.provenance import verify_run_manifest
 from econ_mcp_server.workflows import CASES, plan_research, run_workflow
 from econ_mcp_server.workflows.sample_data import SERIES
 
@@ -15,6 +16,13 @@ class WorkflowTests(unittest.TestCase):
         plan = plan_research("How did FOMC inflation language change?")
 
         self.assertEqual(plan.case_id, "fomc_inflation_language")
+        self.assertIn("primary_source", plan.data_strategy)
+
+    def test_planner_attaches_vintage_aware_data_strategy(self):
+        plan = plan_research("Analyze the real-time payroll vintage and revisions.")
+
+        self.assertEqual(plan.data_strategy["primary_source"], "alfred")
+        self.assertTrue(plan.data_strategy["vintage_required"])
 
     def test_forced_case_is_respected(self):
         plan = plan_research("What drove disinflation?", requested_case="monetary_policy_rule_gap")
@@ -166,6 +174,9 @@ class WorkflowTests(unittest.TestCase):
                 self.assertTrue(Path(result["chart"]).exists())
                 self.assertTrue(Path(result["manifest"]).exists())
                 self.assertTrue(Path(result["trace"]).exists())
+                self.assertTrue(Path(result["run_manifest"]).exists())
+                self.assertEqual(len(result["run_id"]), 24)
+                self.assertTrue(verify_run_manifest(result["run_manifest"])["ok"])
 
     def test_long_research_brief_is_preserved(self):
         question = """Research objective: Assess U.S. disinflation since 2022 with explicit attention to goods, shelter, and labor-market channels.

@@ -23,6 +23,8 @@ def run(
     end: str,
     case_id: str | None = None,
     strict_live: bool = False,
+    workflow_options: dict[str, object] | None = None,
+    live_requested: bool | None = None,
 ) -> dict[str, object]:
     return run_workflow(
         question=question,
@@ -32,6 +34,8 @@ def run(
         end=end,
         case_id=case_id,
         strict_live=strict_live,
+        workflow_options=workflow_options,
+        live_requested=live_requested,
     )
 
 
@@ -78,6 +82,7 @@ def main() -> int:
             end=args.end,
             case_id=args.case_id,
             strict_live=args.strict_live,
+            live_requested=args.live,
         )
     except EconDataError as exc:
         print(f"strict live data retrieval failed: {exc}", file=sys.stderr)

@@ -73,8 +73,7 @@ def sahm_rule_indicator(unemployment: list[dict[str, Any]], window: int = 3, loo
     }
 
 
-def composite_activity_score(series: dict[str, list[dict[str, Any]]], weights: dict[str, float]) -> dict[str, Any]:
-    """Compute a simple nowcast-style composite from latest standardized indicators."""
+def _z_score_composite(series: dict[str, list[dict[str, Any]]], weights: dict[str, float]) -> dict[str, Any]:
     components = {}
     score = 0.0
     total_weight = 0.0
@@ -88,6 +87,159 @@ def composite_activity_score(series: dict[str, list[dict[str, Any]]], weights: d
         total_weight += abs(weight)
     normalized = score / total_weight if total_weight else None
     return {"score": normalized, "components": components}
+
+
+def _standardized_indicator_panel(
+    series: dict[str, list[dict[str, Any]]],
+) -> dict[str, Any]:
+    dates = sorted({row["date"] for observations in series.values() for row in observations if row.get("date")})
+    names = []
+    standardized: dict[str, dict[str, float]] = {}
+    latest_dates: dict[str, str | None] = {}
+    moments: dict[str, dict[str, float]] = {}
+    for name, observations in series.items():
+        rows = valid_values(observations)
+        if len(rows) < 2:
+            continue
+        values = [value for _, value in rows]
+        scale = pstdev(values)
+        if math.isclose(scale, 0.0, abs_tol=1e-12):
+            continue
+        names.append(name)
+        location = mean(values)
+        moments[name] = {"mean": location, "std": scale}
+        latest_dates[name] = rows[-1][0]
+        standardized[name] = {date_text: (value - location) / scale for date_text, value in rows}
+
+    rows = []
+    for date_text in dates:
+        row = {name: standardized[name].get(date_text) for name in names}
+        if any(value is not None for value in row.values()):
+            rows.append({"date": date_text, "values": row})
+    return {"dates": [row["date"] for row in rows], "names": names, "rows": rows, "latest_dates": latest_dates, "moments": moments}
+
+
+def _pca_loadings(panel: dict[str, Any], weights: dict[str, float]) -> dict[str, float]:
+    names = panel["names"]
+    if not names:
+        return {}
+    try:
+        import numpy as np
+
+        matrix = []
+        for row in panel["rows"]:
+            matrix.append([row["values"].get(name) or 0.0 for name in names])
+        if len(matrix) < 2:
+            raise ValueError("not enough rows")
+        _u, _s, vt = np.linalg.svd(np.asarray(matrix, dtype=np.float64), full_matrices=False)
+        raw = [float(value) for value in vt[0]]
+    except Exception:
+        raw = [float(weights.get(name, 1.0)) for name in names]
+    norm = sum(value * value for value in raw) ** 0.5
+    if math.isclose(norm, 0.0, abs_tol=1e-12):
+        raw = [1.0 for _ in names]
+        norm = len(names) ** 0.5
+    loadings = {name: raw[index] / norm for index, name in enumerate(names)}
+    weighted_direction = sum(loadings[name] * weights.get(name, 1.0) for name in names)
+    if weighted_direction < 0:
+        loadings = {name: -value for name, value in loadings.items()}
+    return loadings
+
+
+def dynamic_factor_nowcast(
+    series: dict[str, list[dict[str, Any]]],
+    weights: dict[str, float] | None = None,
+    transition_phi: float = 0.85,
+    state_noise: float = 0.20,
+    observation_noise: float = 0.50,
+) -> dict[str, Any]:
+    """Estimate a lightweight one-factor nowcast with ragged-edge Kalman filtering."""
+    weights = weights or {}
+    if not 0 <= abs(transition_phi) < 1:
+        raise ValueError("transition_phi must have absolute value below 1.")
+    if state_noise <= 0 or observation_noise <= 0:
+        raise ValueError("state_noise and observation_noise must be positive.")
+
+    panel = _standardized_indicator_panel(series)
+    names = panel["names"]
+    if len(names) < 2 or len(panel["rows"]) < 3:
+        return {
+            "status": "unavailable",
+            "model_family": "dynamic_factor_model_nowcast",
+            "reason": "At least two indicators and three dated observations are required.",
+            "panel": panel,
+        }
+
+    loadings = _pca_loadings(panel, weights)
+    factor = 0.0
+    variance = 1.0
+    path = []
+    for row in panel["rows"]:
+        factor = transition_phi * factor
+        variance = transition_phi * transition_phi * variance + state_noise
+        observed_count = 0
+        for name in names:
+            value = row["values"].get(name)
+            loading = loadings.get(name, 0.0)
+            if value is None or math.isclose(loading, 0.0, abs_tol=1e-12):
+                continue
+            innovation_variance = loading * loading * variance + observation_noise
+            gain = variance * loading / innovation_variance
+            factor = factor + gain * (value - loading * factor)
+            variance = max(1e-12, (1.0 - gain * loading) * variance)
+            observed_count += 1
+        path.append(
+            {
+                "date": row["date"],
+                "factor": factor,
+                "variance": variance,
+                "observed_indicators": observed_count,
+                "missing_indicators": len(names) - observed_count,
+            }
+        )
+
+    return {
+        "status": "estimated",
+        "model_family": "dynamic_factor_model_nowcast",
+        "method": "one_factor_pca_loadings_scalar_kalman_filter",
+        "score": path[-1]["factor"],
+        "latest": path[-1],
+        "loadings": loadings,
+        "factor_path": path,
+        "ragged_edge": {
+            "latest_indicator_dates": panel["latest_dates"],
+            "handles_missing_releases": True,
+        },
+        "standardization": panel["moments"],
+        "parameters": {
+            "transition_phi": transition_phi,
+            "state_noise": state_noise,
+            "observation_noise": observation_noise,
+        },
+        "interpretation": (
+            "The latent factor is a standardized common activity signal. The "
+            "Kalman filter updates on whichever indicators have been released, "
+            "so ragged edges do not need to be filled with stale values."
+        ),
+    }
+
+
+def composite_activity_score(
+    series: dict[str, list[dict[str, Any]]],
+    weights: dict[str, float],
+    method: str = "dynamic_factor",
+) -> dict[str, Any]:
+    """Compute a nowcast-style activity score with DFM and z-score fallback."""
+    z_score_result = _z_score_composite(series, weights)
+    factor_result = dynamic_factor_nowcast(series, weights=weights)
+    use_factor = method in {"dynamic_factor", "dfm", "kalman"} and factor_result["status"] == "estimated"
+    return {
+        "score": factor_result["score"] if use_factor else z_score_result["score"],
+        "components": z_score_result["components"],
+        "method": "dynamic_factor_model" if use_factor else "z_score_composite",
+        "z_score_composite": z_score_result,
+        "dynamic_factor_model": factor_result,
+    }
 
 
 def taylor_rule_rate(
@@ -701,6 +853,134 @@ def midas_bridge_design(
     }
 
 
+def _linear_prediction_model(
+    y: list[float],
+    x: list[list[float]],
+    coefficients: list[float],
+    names: list[str],
+    estimator: str,
+) -> dict[str, Any]:
+    design = [[1.0] + row for row in x]
+    fitted = [sum(value * coef for value, coef in zip(row, coefficients)) for row in design]
+    residuals = [actual - predicted for actual, predicted in zip(y, fitted)]
+    y_mean = mean(y)
+    sse = sum(residual * residual for residual in residuals)
+    tss = sum((value - y_mean) ** 2 for value in y)
+    r_squared = 1.0 - sse / tss if not math.isclose(tss, 0.0, abs_tol=1e-12) else None
+    return {
+        "estimator": estimator,
+        "nobs": len(y),
+        "coefficients": {name: coefficients[index] for index, name in enumerate(names)},
+        "fitted": fitted,
+        "residuals": residuals,
+        "sse": sse,
+        "r_squared": r_squared,
+        "standard_errors": {name: None for name in names},
+        "covariance_type": "regularized_no_closed_form_se",
+    }
+
+
+def _ridge_coefficients(y: list[float], x: list[list[float]], alpha: float) -> list[float]:
+    if alpha < 0:
+        raise ValueError("regularization_alpha must be nonnegative.")
+    design = [[1.0] + row for row in x]
+    k = len(design[0])
+    xtx = [[0.0 for _ in range(k)] for _ in range(k)]
+    xty = [0.0 for _ in range(k)]
+    for row, y_value in zip(design, y):
+        for i in range(k):
+            xty[i] += row[i] * y_value
+            for j in range(k):
+                xtx[i][j] += row[i] * row[j]
+    for index in range(1, k):
+        xtx[index][index] += alpha
+    return _solve_model_linear_system(xtx, xty)
+
+
+def _soft_threshold(value: float, penalty: float) -> float:
+    if value > penalty:
+        return value - penalty
+    if value < -penalty:
+        return value + penalty
+    return 0.0
+
+
+def _lasso_coefficients(
+    y: list[float],
+    x: list[list[float]],
+    alpha: float,
+    max_iter: int,
+    tolerance: float,
+) -> list[float]:
+    if alpha < 0:
+        raise ValueError("regularization_alpha must be nonnegative.")
+    if max_iter <= 0:
+        raise ValueError("lasso_iterations must be positive.")
+    nobs = len(y)
+    k = len(x[0])
+    x_means = [mean(row[col] for row in x) for col in range(k)]
+    x_scales = []
+    centered = []
+    for row in x:
+        centered.append([row[col] - x_means[col] for col in range(k)])
+    for col in range(k):
+        scale = (sum(row[col] * row[col] for row in centered) / max(1, nobs)) ** 0.5
+        x_scales.append(scale if scale > 1e-12 else 1.0)
+    standardized = [[row[col] / x_scales[col] for col in range(k)] for row in centered]
+    y_mean = mean(y)
+    y_centered = [value - y_mean for value in y]
+    beta = [0.0 for _ in range(k)]
+    for _ in range(max_iter):
+        max_change = 0.0
+        for col in range(k):
+            partial = []
+            for row_index in range(nobs):
+                fitted_without_col = sum(
+                    standardized[row_index][other] * beta[other]
+                    for other in range(k)
+                    if other != col
+                )
+                partial.append(y_centered[row_index] - fitted_without_col)
+            numerator = sum(standardized[row][col] * partial[row] for row in range(nobs))
+            denominator = sum(standardized[row][col] ** 2 for row in range(nobs))
+            if math.isclose(denominator, 0.0, abs_tol=1e-12):
+                continue
+            new_value = _soft_threshold(numerator, alpha) / denominator
+            max_change = max(max_change, abs(new_value - beta[col]))
+            beta[col] = new_value
+        if max_change < tolerance:
+            break
+    original_beta = [beta[col] / x_scales[col] for col in range(k)]
+    intercept = y_mean - sum(original_beta[col] * x_means[col] for col in range(k))
+    return [intercept] + original_beta
+
+
+def _almon_basis(x: list[list[float]], degree: int) -> tuple[list[list[float]], list[str]]:
+    if degree < 0:
+        raise ValueError("almon_degree must be nonnegative.")
+    basis = []
+    for row in x:
+        transformed = []
+        denominator = max(1, len(row) - 1)
+        scaled_lags = [lag / denominator for lag in range(len(row))]
+        for power in range(degree + 1):
+            transformed.append(sum(value * (scaled_lags[index] ** power) for index, value in enumerate(row)))
+        basis.append(transformed)
+    return basis, [f"almon_theta_{power}" for power in range(degree + 1)]
+
+
+def _almon_lag_coefficients(theta: dict[str, float], lags: int, degree: int) -> dict[str, float]:
+    denominator = max(1, lags - 1)
+    output = {}
+    for lag in range(lags):
+        scaled_lag = lag / denominator
+        output[f"x_lag_{lag}"] = sum(
+            theta[f"almon_theta_{power}"] * (scaled_lag ** power)
+            for power in range(degree + 1)
+        )
+    return output
+
+
 def umidas_bridge_estimate(
     low_frequency_y: list[dict[str, Any]],
     high_frequency_x: list[dict[str, Any]],
@@ -708,8 +988,13 @@ def umidas_bridge_estimate(
     lags: int = 3,
     covariance_type: str = "hac",
     hac_lags: int | None = None,
+    estimator: str = "ols",
+    regularization_alpha: float = 1.0,
+    almon_degree: int | None = None,
+    lasso_iterations: int = 1000,
+    tolerance: float = 1e-8,
 ) -> dict[str, Any]:
-    """Estimate an unrestricted MIDAS bridge by OLS on the flattened lag design."""
+    """Estimate a MIDAS bridge with OLS, shrinkage, or Almon lag restrictions."""
     from .transforms import run_ols
 
     design = midas_bridge_design(
@@ -718,31 +1003,99 @@ def umidas_bridge_estimate(
         high_frequency_per_low=high_frequency_per_low,
         lags=lags,
     )
-    if len(design["y"]) <= lags + 1:
-        raise ValueError("U-MIDAS needs more low-frequency observations than regressors.")
+    estimator_key = estimator.lower().replace("-", "_")
+    requested_almon_degree = 2 if almon_degree is None else almon_degree
+    if estimator_key in {"ols", "ols_unrestricted"} and len(design["y"]) <= lags + 1:
+        raise ValueError("Unrestricted OLS U-MIDAS needs more low-frequency observations than regressors.")
+    if estimator_key in {"almon", "restricted_almon"} and len(design["y"]) <= requested_almon_degree + 2:
+        raise ValueError("Restricted Almon MIDAS needs more observations than polynomial parameters.")
+    if estimator_key in {"ridge", "lasso"} and len(design["y"]) < 2:
+        raise ValueError("Regularized MIDAS needs at least two low-frequency observations.")
 
-    model = run_ols(
-        y=design["y"],
-        x=design["x"],
-        add_intercept=True,
-        covariance_type=covariance_type,
-        hac_lags=hac_lags,
-    )
-    lag_coefficients = {
-        column: model["coefficients"][f"x{index + 1}"]
-        for index, column in enumerate(design["columns"])
-    }
+    restriction = None
+    if almon_degree is not None or estimator_key in {"almon", "restricted_almon"}:
+        degree = requested_almon_degree
+        restricted_x, theta_names = _almon_basis(design["x"], degree=degree)
+        restricted_model = run_ols(
+            y=design["y"],
+            x=restricted_x,
+            add_intercept=True,
+            covariance_type=covariance_type,
+            hac_lags=hac_lags,
+        )
+        theta = {
+            name: restricted_model["coefficients"][f"x{index + 1}"]
+            for index, name in enumerate(theta_names)
+        }
+        lag_coefficients = _almon_lag_coefficients(theta, lags=lags, degree=degree)
+        model = restricted_model
+        estimator_label = "restricted_almon_polynomial"
+        restriction = {
+            "type": "almon_polynomial",
+            "degree": degree,
+            "free_parameters": degree + 1,
+            "theta": theta,
+        }
+    elif estimator_key == "ridge":
+        names = ["intercept", *design["columns"]]
+        coefficients = _ridge_coefficients(design["y"], design["x"], alpha=regularization_alpha)
+        model = _linear_prediction_model(
+            y=design["y"],
+            x=design["x"],
+            coefficients=coefficients,
+            names=names,
+            estimator="ridge",
+        )
+        lag_coefficients = {column: model["coefficients"][column] for column in design["columns"]}
+        estimator_label = "ridge"
+    elif estimator_key == "lasso":
+        names = ["intercept", *design["columns"]]
+        coefficients = _lasso_coefficients(
+            y=design["y"],
+            x=design["x"],
+            alpha=regularization_alpha,
+            max_iter=lasso_iterations,
+            tolerance=tolerance,
+        )
+        model = _linear_prediction_model(
+            y=design["y"],
+            x=design["x"],
+            coefficients=coefficients,
+            names=names,
+            estimator="lasso",
+        )
+        lag_coefficients = {column: model["coefficients"][column] for column in design["columns"]}
+        estimator_label = "lasso"
+    else:
+        model = run_ols(
+            y=design["y"],
+            x=design["x"],
+            add_intercept=True,
+            covariance_type=covariance_type,
+            hac_lags=hac_lags,
+        )
+        lag_coefficients = {
+            column: model["coefficients"][f"x{index + 1}"]
+            for index, column in enumerate(design["columns"])
+        }
+        estimator_label = "ols_unrestricted"
     return {
         "status": "implemented",
         "model_family": "U-MIDAS / unrestricted mixed-frequency bridge",
-        "estimator": "OLS on flattened high-frequency lag design",
+        "estimator": estimator_label,
         "design": design,
         "model": model,
         "lag_coefficients": lag_coefficients,
+        "regularization": {
+            "enabled": estimator_key in {"ridge", "lasso"},
+            "alpha": regularization_alpha if estimator_key in {"ridge", "lasso"} else None,
+        },
+        "restriction": restriction,
         "notes": [
-            "U-MIDAS estimates one unrestricted coefficient per high-frequency lag.",
+            "U-MIDAS estimates one coefficient per high-frequency lag unless a restriction is requested.",
+            "Ridge/Lasso shrink lag coefficients to reduce overfitting in long lag windows.",
+            "Almon restrictions map many lag coefficients onto a low-degree polynomial.",
             "Use rolling or pseudo-out-of-sample validation before interpreting forecast skill.",
-            "For long lag structures, compare against restricted MIDAS lag polynomials or shrinkage.",
         ],
     }
 

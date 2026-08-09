@@ -1,8 +1,8 @@
 # Macro AI Lab
 
-[![Tests](https://img.shields.io/badge/tests-49%20passing-brightgreen)](docs/eval_report.md)
-[![Eval](https://img.shields.io/badge/artifact%20eval-193%2F193-brightgreen)](docs/eval_report.md)
-[![Numeric Eval](https://img.shields.io/badge/numeric%20eval-54%2F54-brightgreen)](docs/eval_report.md)
+[![Tests](https://img.shields.io/badge/tests-81%20passing-brightgreen)](docs/eval_report.md)
+[![Eval](https://img.shields.io/badge/artifact%20eval-229%2F229-brightgreen)](docs/eval_report.md)
+[![Numeric Eval](https://img.shields.io/badge/numeric%20eval-81%2F81-brightgreen)](docs/eval_report.md)
 [![Method Eval](https://img.shields.io/badge/method%20eval-16%2F16-brightgreen)](docs/eval_report.md)
 [![Planner Eval](https://img.shields.io/badge/planner%20eval-10%2F10-brightgreen)](docs/eval_report.md)
 [![Methods](https://img.shields.io/badge/methods-32%20macro%20methods-informational)](docs/frontier_methods.md)
@@ -31,6 +31,7 @@ Skill.
 - Advanced econometric engines: [`docs/advanced_engines.md`](docs/advanced_engines.md)
 - Agent design: [`docs/agent_design.md`](docs/agent_design.md)
 - Architecture diagram: [`docs/assets/architecture.svg`](docs/assets/architecture.svg)
+- Provider routing: [`docs/provider_routing.md`](docs/provider_routing.md)
 - Evaluation report: [`docs/eval_report.md`](docs/eval_report.md)
 - Interview walkthrough: [`docs/interview_walkthrough.md`](docs/interview_walkthrough.md)
 - Technical appendix: [`docs/technical_appendix_monetary_transmission.md`](docs/technical_appendix_monetary_transmission.md)
@@ -44,6 +45,8 @@ Skill.
   it to a one-line prompt.
 - The agent records its planning decision before calling tools.
 - MCP tools produce reproducible data, chart, manifest, and trace artifacts.
+- Every completed workflow produces a content-addressed run manifest with input,
+  runtime, source-revision, byte-size, and SHA-256 integrity metadata.
 - Reports include method execution details, robustness checks, and explicit
   causal caveats.
 - Reports define the estimand, identification status, model diagnostics, and
@@ -84,6 +87,8 @@ The project includes:
   the example research cases.
 - `src/econ_mcp_server/providers.py`: provider abstraction for sample and live
   time-series data.
+- `src/econ_mcp_server/provider_router.py`: explainable provider selection across
+  U.S. and international official data sources.
 - `config/mcp.example.json`: an example MCP client configuration.
 - `examples`: concrete research requests and expected artifacts.
 - `evals`: a small benchmark for testing macro research agent behavior.
@@ -138,6 +143,7 @@ environment variables before starting the MCP server.
 | FRED / ALFRED | Yes | Log in to a FRED account and request an API key from the [FRED API Keys](https://fred.stlouisfed.org/docs/api/api_key.html) page. | `FRED_API_KEY` |
 | BEA | Yes | Register for a BEA API UserID through the [BEA API signup](https://apps.bea.gov/api/signup/) page. | `BEA_API_KEY` |
 | BLS | Optional | The BLS Public Data API supports unregistered public access. Register through the [BLS API registration](https://data.bls.gov/registrationEngine/) page for higher limits. | `BLS_API_KEY` |
+| World Bank / IMF / OECD / Eurostat | No | Their public endpoints are queried without repository-managed API keys. | None |
 
 Set credentials for the current PowerShell session:
 
@@ -148,6 +154,16 @@ $env:BLS_API_KEY = "your_bls_registration_key"
 ```
 
 `BLS_API_KEY` is optional. Omit it if you only need unregistered BLS access.
+
+Live FRED/ALFRED calls use a lightweight local cache by default so repeated
+prompt-engineering or sensitivity-analysis runs do not hammer public APIs.
+Useful cache knobs:
+
+```powershell
+$env:ECON_MCP_CACHE_TTL_SECONDS = "86400"
+$env:ECON_MCP_CACHE_DIR = ".cache/econ_mcp_server"
+$env:ECON_MCP_DISABLE_CACHE = "0"
+```
 
 Run the MCP server over stdio:
 
@@ -236,14 +252,25 @@ examples/
   monetary_policy_transmission_lp/
 ```
 
-Each example contains:
+A newly generated workflow output contains:
 
 ```text
   memos/*.md
   charts/*.svg
   artifacts/data_manifest.json
   artifacts/tool_trace.json
+  artifacts/run_manifest.json
 ```
+
+Verify that a completed run still matches its recorded inputs and artifact
+hashes:
+
+```powershell
+python scripts\verify_research_run.py outputs\artifacts\run_manifest.json
+```
+
+See [`docs/reproducibility.md`](docs/reproducibility.md) for the provenance
+contract, threat model, and verification workflow.
 
 Featured case studies:
 
@@ -365,8 +392,9 @@ The workflow layer includes lightweight implementations or references for:
 Implementation status is explicit:
 
 - Implemented tools: Sahm-rule diagnostics, Taylor-rule-style policy gaps,
-  forward-looking policy gaps with interest-rate smoothing, composite activity
-  scores, GDP-GDI discrepancy diagnostics, reduced-form NKPC proxy
+  forward-looking policy gaps with interest-rate smoothing, dynamic-factor
+  nowcasts with a z-score fallback, GDP-GDI discrepancy diagnostics,
+  reduced-form NKPC proxy
   decomposition and parameter estimation, time-varying r-star policy-rule
   gaps, financial-conditions leading signals, RANK/HANK transmission-channel
   diagnostics, local-projection design with Newey-West/HAC inference,
@@ -374,13 +402,13 @@ Implementation status is explicit:
   a compact structural New Keynesian DSGE solver, rolling TVP-SVAR-SV
   coefficient and volatility diagnostics,
   Durbin-Watson residual diagnostics, ADF stationarity checks when
-  `statsmodels` is available, U-MIDAS bridge estimation, two-way fixed effects
-  with clustered standard errors, OLS with classic or HAC covariance for
-  explicit comparison, hawkish/dovish policy-language indexes,
+  `statsmodels` is available, U-MIDAS/Ridge/Lasso/Almon MIDAS bridge
+  estimation, two-way fixed effects with clustered standard errors, OLS with
+  classic or HAC covariance for explicit comparison, hawkish/dovish
+  policy-language indexes, FinBERT-style local/cloud sentiment fallbacks,
   communication-market expectation gaps, charts, manifests, and tool traces.
 - Scaffolded methods: GDPNow-style bridge logic, FAVAR, large Bayesian VAR,
-  proxy SVAR, central-bank text embeddings, machine-learning forecasting,
-  causal ML, and synthetic control.
+  proxy SVAR, machine-learning forecasting, causal ML, and synthetic control.
 - Reference methods: full HANK solvers, sequence-space Jacobians, full-scale
   generalized-Schur or estimated DSGE systems,
   Distributional National Accounts, agent-based macro, and climate
@@ -411,6 +439,13 @@ docs/method_registry.md
 
 ### Useful MCP Tools
 
+- `list_data_sources`
+- `route_economic_data`
+- `query_economic_data`
+- `world_bank_get_series`
+- `imf_get_series`
+- `oecd_get_series`
+- `eurostat_get_series`
 - `fred_search_series`
 - `fred_get_series`
 - `fred_get_vintage_series`
@@ -428,6 +463,7 @@ docs/method_registry.md
 - `econometrics_engine_status`
 - `sahm_rule_indicator`
 - `composite_activity_score`
+- `dynamic_factor_nowcast`
 - `policy_gap`
 - `forward_looking_policy_gap`
 - `time_varying_neutral_rate_policy_gap`
@@ -452,6 +488,7 @@ docs/method_registry.md
 - `run_panel_fe_ols`
 - `make_line_chart`
 - `save_research_artifact`
+- `verify_research_run`
 
 ### Skill Usage
 
@@ -510,10 +547,16 @@ The live data tools are designed around official public APIs:
 - FRED and ALFRED through the St. Louis Fed API
 - BEA API
 - BLS API
+- World Bank Indicators API
+- IMF DataMapper API
+- OECD Data Explorer SDMX API
+- Eurostat Statistics API
 - Federal Reserve Board RSS feeds and official HTML pages
 
-The first implementation includes FRED/ALFRED, BLS, BEA, and Federal Reserve
-policy-document adapters.
+The implementation includes FRED/ALFRED, BLS, BEA, World Bank, IMF, OECD,
+Eurostat, and Federal Reserve policy-document adapters. See
+[`docs/provider_routing.md`](docs/provider_routing.md) for routing rules and
+provider-specific query contracts.
 
 [Back to language switcher](#macro-ai-lab)
 
@@ -750,6 +793,7 @@ workflow 层包含以下轻量实现或方法引用：
 
 ### 常用 MCP 工具
 
+- `list_data_sources`
 - `fred_search_series`
 - `fred_get_series`
 - `fred_get_vintage_series`
@@ -767,6 +811,7 @@ workflow 层包含以下轻量实现或方法引用：
 - `econometrics_engine_status`
 - `sahm_rule_indicator`
 - `composite_activity_score`
+- `dynamic_factor_nowcast`
 - `policy_gap`
 - `forward_looking_policy_gap`
 - `time_varying_neutral_rate_policy_gap`
@@ -791,6 +836,7 @@ workflow 层包含以下轻量实现或方法引用：
 - `run_panel_fe_ols`
 - `make_line_chart`
 - `save_research_artifact`
+- `verify_research_run`
 
 ### 评估
 

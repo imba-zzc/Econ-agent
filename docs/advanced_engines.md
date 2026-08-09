@@ -23,19 +23,22 @@ python -m pip install -e ".[julia-bridge]"
 ## Current Boundary
 
 The base package now includes lightweight, dependency-free implementations for
-LP-IV, a rolling TVP-SVAR-SV proxy, and a compact three-equation New Keynesian
-DSGE solver. It still does not claim full MCMC Bayesian VAR, Bayesian
-TVP-SVAR-SV, HANK, or large-scale estimated DSGE estimation. Those remain
-external-engine upgrade paths unless a validated backend is connected.
+LP-IV, a Kalman-filtered one-factor nowcast, regularized/restricted MIDAS, a
+rolling TVP-SVAR-SV proxy, and a compact three-equation New Keynesian DSGE
+solver. It still does not claim full MCMC Bayesian VAR, Bayesian TVP-SVAR-SV,
+HANK, or large-scale estimated DSGE estimation. Those remain external-engine
+upgrade paths unless a validated backend is connected.
 
 ## Recommended Upgrade Paths
 
-- Dynamic factor nowcasting: connect `statsmodels` state-space dynamic factor
-  models and compare pseudo-out-of-sample accuracy.
+- Dynamic factor nowcasting: use `dynamic_factor_nowcast` for the lightweight
+  one-factor Kalman filter, then connect `statsmodels` state-space dynamic
+  factor models and compare pseudo-out-of-sample accuracy for production work.
 - Stationarity diagnostics: use `run_stationarity_test` after installing the
   `econometrics` extra; it calls statsmodels' Augmented Dickey-Fuller test.
-- U-MIDAS: use `umidas_bridge_estimate` in the base package for unrestricted
-  mixed-frequency bridge OLS, then add rolling validation.
+- MIDAS: use `umidas_bridge_estimate` in the base package for unrestricted OLS,
+  Ridge/Lasso shrinkage, or restricted Almon lag polynomials, then add rolling
+  validation.
 - Macro panels: use `run_panel_fe_ols` for two-way fixed effects with clustered
   standard errors; add two-way clustering or Driscoll-Kraay for richer panels.
 - BVAR: connect a Minnesota-prior or hierarchical-prior Bayesian VAR estimator
@@ -47,7 +50,8 @@ external-engine upgrade paths unless a validated backend is connected.
   then connect Dynare, gensys/Klein, or a Python generalized-Schur solver for
   larger linear rational-expectations systems.
 - Text embeddings: use `hawkish_dovish_index(..., use_embeddings=True)` after
-  installing `text-embeddings`, then validate the index against hand-coded FOMC
-  samples or market-implied policy surprises.
+  installing `text-embeddings`, or pass a cloud provider for lightweight API
+  embeddings when local models are not available. Validate the index against
+  hand-coded FOMC samples or market-implied policy surprises.
 - Policy communication shocks: align the hawkish/dovish `shock_series` with
   macro outcomes and estimate local projections with HAC inference.

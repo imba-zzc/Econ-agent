@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import html
+import json
+import math
+import os
 import re
 import urllib.error
 import urllib.parse
@@ -240,11 +243,200 @@ def _lexical_policy_probabilities(text: str) -> dict[str, float]:
     }
 
 
+def _auto_hf_device(device: int | None = None) -> tuple[int, str]:
+    if device is not None:
+        return device, "explicit"
+    try:
+        import torch  # type: ignore[import-not-found]
+
+        if torch.cuda.is_available():
+            return 0, "cuda"
+    except Exception:
+        pass
+    return -1, "cpu"
+
+
+def _json_post(url: str, payload: dict[str, Any], headers: dict[str, str], timeout: int = 45) -> dict[str, Any]:
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", **headers},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")
+        raise PolicyDocsError(f"Cloud text API HTTP {exc.code}: {body}") from exc
+    except urllib.error.URLError as exc:
+        raise PolicyDocsError(f"Cloud text API request failed: {exc.reason}") from exc
+    except json.JSONDecodeError as exc:
+        raise PolicyDocsError("Cloud text API returned a non-JSON response.") from exc
+
+
+def _json_from_text(text: str) -> dict[str, Any]:
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        match = re.search(r"\{.*\}", text, flags=re.DOTALL)
+        if not match:
+            raise
+        return json.loads(match.group(0))
+
+
+def _normalize_probabilities(payload: dict[str, Any]) -> dict[str, float]:
+    raw = {
+        "hawkish": float(payload.get("hawkish", 0.0)),
+        "dovish": float(payload.get("dovish", 0.0)),
+        "neutral": float(payload.get("neutral", 0.0)),
+    }
+    total = sum(max(0.0, value) for value in raw.values())
+    if math.isclose(total, 0.0, abs_tol=1e-12):
+        return {"hawkish": 0.0, "dovish": 0.0, "neutral": 1.0}
+    return {key: max(0.0, value) / total for key, value in raw.items()}
+
+
+def _cloud_policy_probabilities(
+    text: str,
+    provider: str | None,
+    model_name: str | None,
+) -> tuple[dict[str, float] | None, dict[str, Any]]:
+    provider_key = (provider or "").lower()
+    if provider_key in {"", "none", "local"}:
+        return None, {"status": "not_requested"}
+    prompt = (
+        "Score this central-bank communication text as JSON only with numeric "
+        "probabilities hawkish, dovish, and neutral that sum to one.\n\n"
+        f"Text:\n{text[:3000]}"
+    )
+    try:
+        if provider_key == "openai":
+            api_key = os.environ.get("OPENAI_API_KEY")
+            if not api_key:
+                return None, {"status": "unavailable", "provider": provider_key, "issue": "OPENAI_API_KEY is not set"}
+            model = model_name or os.environ.get("OPENAI_TEXT_MODEL", "gpt-5")
+            response = _json_post(
+                "https://api.openai.com/v1/responses",
+                {"model": model, "input": prompt},
+                {"Authorization": f"Bearer {api_key}"},
+            )
+            output_text = "".join(
+                content.get("text", "")
+                for item in response.get("output", [])
+                for content in item.get("content", [])
+                if isinstance(content, dict)
+            )
+            return _normalize_probabilities(_json_from_text(output_text)), {"status": "ok", "provider": provider_key, "model": model}
+        if provider_key == "gemini":
+            api_key = os.environ.get("GEMINI_API_KEY")
+            if not api_key:
+                return None, {"status": "unavailable", "provider": provider_key, "issue": "GEMINI_API_KEY is not set"}
+            model = model_name or os.environ.get("GEMINI_TEXT_MODEL", "gemini-1.5-flash")
+            response = _json_post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}",
+                {"contents": [{"parts": [{"text": prompt}]}]},
+                {},
+            )
+            output_text = "".join(
+                part.get("text", "")
+                for candidate in response.get("candidates", [])
+                for part in candidate.get("content", {}).get("parts", [])
+                if isinstance(part, dict)
+            )
+            return _normalize_probabilities(_json_from_text(output_text)), {"status": "ok", "provider": provider_key, "model": model}
+        if provider_key == "anthropic":
+            api_key = os.environ.get("ANTHROPIC_API_KEY")
+            if not api_key:
+                return None, {"status": "unavailable", "provider": provider_key, "issue": "ANTHROPIC_API_KEY is not set"}
+            model = model_name or os.environ.get("ANTHROPIC_TEXT_MODEL", "claude-3-5-haiku-latest")
+            response = _json_post(
+                "https://api.anthropic.com/v1/messages",
+                {
+                    "model": model,
+                    "max_tokens": 200,
+                    "messages": [{"role": "user", "content": prompt}],
+                },
+                {"x-api-key": api_key, "anthropic-version": "2023-06-01"},
+            )
+            output_text = "".join(
+                content.get("text", "")
+                for content in response.get("content", [])
+                if isinstance(content, dict)
+            )
+            return _normalize_probabilities(_json_from_text(output_text)), {"status": "ok", "provider": provider_key, "model": model}
+    except Exception as exc:
+        return None, {"status": "unavailable", "provider": provider_key, "issue": str(exc)}
+    return None, {"status": "unavailable", "provider": provider_key, "issue": "unsupported cloud provider"}
+
+
+def _cloud_embedding_vectors(
+    texts: list[str],
+    provider: str | None,
+    model_name: str | None,
+) -> tuple[list[list[float]], dict[str, Any]]:
+    provider_key = (provider or "").lower()
+    if provider_key in {"", "none", "local"}:
+        return [], {"status": "not_requested"}
+    try:
+        if provider_key == "openai":
+            api_key = os.environ.get("OPENAI_API_KEY")
+            if not api_key:
+                return [], {"status": "unavailable", "provider": provider_key, "issue": "OPENAI_API_KEY is not set"}
+            model = model_name or os.environ.get("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small")
+            response = _json_post(
+                "https://api.openai.com/v1/embeddings",
+                {"model": model, "input": texts},
+                {"Authorization": f"Bearer {api_key}"},
+            )
+            vectors = [
+                [float(value) for value in row.get("embedding", [])]
+                for row in sorted(response.get("data", []), key=lambda item: item.get("index", 0))
+            ]
+            return vectors, {"status": "ok", "provider": provider_key, "model": model}
+        if provider_key == "gemini":
+            api_key = os.environ.get("GEMINI_API_KEY")
+            if not api_key:
+                return [], {"status": "unavailable", "provider": provider_key, "issue": "GEMINI_API_KEY is not set"}
+            model = model_name or os.environ.get("GEMINI_EMBEDDING_MODEL", "text-embedding-004")
+            response = _json_post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:batchEmbedContents?key={api_key}",
+                {
+                    "requests": [
+                        {"model": f"models/{model}", "content": {"parts": [{"text": text}]}}
+                        for text in texts
+                    ]
+                },
+                {},
+            )
+            vectors = [
+                [float(value) for value in row.get("values", [])]
+                for row in response.get("embeddings", [])
+            ]
+            return vectors, {"status": "ok", "provider": provider_key, "model": model}
+        if provider_key == "anthropic":
+            vectors = []
+            statuses = []
+            for text in texts:
+                probabilities, status = _cloud_policy_probabilities(text, provider_key, model_name)
+                statuses.append(status)
+                if probabilities is None:
+                    return [], status
+                vectors.append([probabilities["hawkish"], probabilities["dovish"], probabilities["neutral"]])
+            return vectors, {"status": "ok", "provider": provider_key, "model": model_name, "mode": "llm_sentiment_vector", "calls": statuses}
+    except Exception as exc:
+        return [], {"status": "unavailable", "provider": provider_key, "issue": str(exc)}
+    return [], {"status": "unavailable", "provider": provider_key, "issue": "unsupported cloud provider"}
+
+
 def finbert_policy_sentiment(
     documents: list[dict[str, str]],
     model_name: str = "yiyanghkust/finbert-tone",
     max_chars: int = 4000,
     local_files_only: bool = False,
+    device: int | None = None,
+    cloud_provider: str | None = None,
+    cloud_model: str | None = None,
 ) -> dict[str, Any]:
     """Estimate sentence-level hawkish/dovish/neutral probabilities.
 
@@ -256,6 +448,7 @@ def finbert_policy_sentiment(
     """
     classifier = None
     issue = None
+    resolved_device, device_source = _auto_hf_device(device)
     try:
         from transformers import pipeline  # type: ignore[import-not-found]
 
@@ -265,15 +458,18 @@ def finbert_policy_sentiment(
             tokenizer=model_name,
             top_k=None,
             local_files_only=local_files_only,
+            device=resolved_device,
         )
     except Exception as exc:  # pragma: no cover - depends on optional model runtime
         issue = str(exc)
 
     rows = []
     shock_series = []
+    cloud_statuses = []
     for document in documents:
         text = (document.get("text", "") or "")[:max_chars]
         sentence_rows = []
+        method = "finbert_transformers" if classifier is not None else "lexical_fallback"
         if classifier is not None:
             for sentence in _sentences(text):
                 raw_result = classifier(sentence[:512])
@@ -289,7 +485,18 @@ def finbert_policy_sentiment(
                     elif "neu" in label:
                         probabilities["neutral"] += score
                 sentence_rows.append({"sentence": sentence, "probabilities": probabilities})
+        elif cloud_provider:
+            probabilities, cloud_status = _cloud_policy_probabilities(text, cloud_provider, cloud_model)
+            cloud_statuses.append(cloud_status)
+            if probabilities is not None:
+                method = f"cloud_llm_{cloud_status.get('provider')}"
+                sentence_rows.append({"sentence": text, "probabilities": probabilities})
         else:
+            for sentence in _sentences(text):
+                sentence_rows.append(
+                    {"sentence": sentence, "probabilities": _lexical_policy_probabilities(sentence)}
+                )
+        if not sentence_rows:
             for sentence in _sentences(text):
                 sentence_rows.append(
                     {"sentence": sentence, "probabilities": _lexical_policy_probabilities(sentence)}
@@ -308,7 +515,7 @@ def finbert_policy_sentiment(
             "probabilities": probabilities,
             "hawkish_dovish_index": index_value,
             "sentence_count": count,
-            "method": "finbert_transformers" if classifier is not None else "lexical_fallback",
+            "method": method,
         }
         rows.append(row)
         if row["date"]:
@@ -326,8 +533,19 @@ def finbert_policy_sentiment(
         "shock_series": shock_series,
         "model": {
             "requested": model_name,
-            "status": "ok" if classifier is not None else "fallback",
+            "status": "ok"
+            if classifier is not None
+            else "cloud"
+            if any(status.get("status") == "ok" for status in cloud_statuses)
+            else "fallback",
             "issue": issue,
+            "device": resolved_device,
+            "device_source": device_source,
+            "cloud": {
+                "provider": cloud_provider,
+                "model": cloud_model,
+                "statuses": cloud_statuses,
+            },
             "label_mapping": {
                 "positive": "hawkish",
                 "negative": "dovish",
@@ -352,12 +570,15 @@ def textual_policy_surprise(
     use_embeddings: bool = False,
     model_name: str = "sentence-transformers/all-MiniLM-L6-v2",
     max_chars: int = 6000,
+    cloud_provider: str | None = None,
+    cloud_model: str | None = None,
 ) -> dict[str, Any]:
     """Compute adjacent-document cosine-distance textual surprise series."""
     texts = [(document.get("text", "") or "")[:max_chars] for document in documents]
     vectors: list[list[float]] = []
     issue = None
     method = "lexical_term_vector"
+    cloud_status: dict[str, Any] = {"status": "not_requested"}
     if use_embeddings:
         try:
             from sentence_transformers import SentenceTransformer  # type: ignore[import-not-found]
@@ -368,6 +589,10 @@ def textual_policy_surprise(
             method = "sentence_transformer_embedding"
         except Exception as exc:  # pragma: no cover - depends on optional model runtime
             issue = str(exc)
+    if not vectors and cloud_provider:
+        vectors, cloud_status = _cloud_embedding_vectors(texts, cloud_provider, cloud_model)
+        if vectors:
+            method = f"cloud_embedding_{cloud_status.get('provider')}"
     if not vectors:
         vectors = [_lexical_vector(text) for text in texts]
 
@@ -407,8 +632,15 @@ def textual_policy_surprise(
         "embedding": {
             "requested": use_embeddings,
             "model_name": model_name if use_embeddings else None,
-            "status": "ok" if use_embeddings and issue is None else "fallback" if issue else "not_used",
+            "status": "ok"
+            if use_embeddings and issue is None
+            else "cloud"
+            if cloud_status.get("status") == "ok"
+            else "fallback"
+            if issue or cloud_provider
+            else "not_used",
             "issue": issue,
+            "cloud": cloud_status,
         },
         "interpretation": (
             "Textual surprise is the cosine distance from the previous policy "
@@ -423,6 +655,8 @@ def hawkish_dovish_index(
     use_embeddings: bool = False,
     model_name: str = "sentence-transformers/all-MiniLM-L6-v2",
     max_chars: int = 6000,
+    cloud_provider: str | None = None,
+    cloud_model: str | None = None,
 ) -> dict[str, Any]:
     """Compute a hawkish-dovish communication index for policy documents.
 
@@ -435,8 +669,25 @@ def hawkish_dovish_index(
     texts = [(document.get("text", "") or "")[:max_chars] for document in documents]
     embedding_scores: list[float] = []
     embedding_issue = None
+    embedding_status = "not_used" if not use_embeddings else "unavailable"
+    cloud_status: dict[str, Any] = {"status": "not_requested"}
     if use_embeddings:
         embedding_scores, embedding_issue = _embedding_scores(texts, model_name=model_name)
+        embedding_status = "ok" if embedding_scores else "unavailable"
+        if not embedding_scores and cloud_provider:
+            vectors, cloud_status = _cloud_embedding_vectors(
+                [HAWKISH_ANCHOR, DOVISH_ANCHOR] + texts,
+                cloud_provider,
+                cloud_model,
+            )
+            if len(vectors) == len(texts) + 2:
+                hawkish_vector = vectors[0]
+                dovish_vector = vectors[1]
+                embedding_scores = [
+                    _cosine_similarity(vector, hawkish_vector) - _cosine_similarity(vector, dovish_vector)
+                    for vector in vectors[2:]
+                ]
+                embedding_status = "cloud"
 
     rows = []
     shock_series = []
@@ -477,8 +728,9 @@ def hawkish_dovish_index(
         "embedding": {
             "requested": use_embeddings,
             "model_name": model_name if use_embeddings else None,
-            "status": "ok" if use_embeddings and not embedding_issue else "not_used" if not use_embeddings else "unavailable",
+            "status": embedding_status,
             "issue": embedding_issue,
+            "cloud": cloud_status,
         },
         "interpretation": (
             "Positive values are more hawkish and negative values are more dovish. "

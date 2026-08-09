@@ -11,17 +11,19 @@ activity indicators available before final GDP releases.
 - Topic: growth nowcasting
 - Required series: `GDPC1`, `A261RX1Q020SBEA`, `INDPRO`, `RSAFS`, `HOUST`,
   `UNRATE`
-- Required tools: `composite_activity_score`, `gdp_gdi_discrepancy`,
-  `make_line_chart`
+- Required tools: `composite_activity_score`, `dynamic_factor_nowcast`,
+  `gdp_gdi_discrepancy`, `make_line_chart`
 - Required caveats: nowcast is not an official forecast, indicator weights are
   simplified
 
 ## Method
 
-The workflow constructs a transparent activity composite from real GDP, real
-GDI, industrial production, retail sales, housing starts, and unemployment. The
-series are standardized before aggregation so each component contributes as a
-relative signal rather than a raw-scale level.
+The workflow constructs a lightweight dynamic-factor activity signal from real
+GDP, real GDI, industrial production, retail sales, housing starts, and
+unemployment. Indicators are standardized, loadings are initialized from the
+panel, and a scalar Kalman filter updates the latent activity factor when
+ragged-edge releases arrive. The z-score composite remains in the manifest as a
+transparent fallback.
 
 The upgraded workflow explicitly compares real GDP and real GDI growth. In the
 national accounts these are theoretically equivalent measures of aggregate
@@ -49,4 +51,5 @@ confirmed by income-side data.
 
 - Add BEA expenditure subcomponents and release-calendar discipline.
 - Track GDP and GDI vintages through ALFRED-style real-time data.
-- Backtest whether the composite or the GDP-GDI gap predicts later revisions.
+- Backtest whether the dynamic factor, z-score fallback, or GDP-GDI gap predicts
+  later revisions.

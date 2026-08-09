@@ -8,10 +8,13 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import json
+import math
 
 import streamlit as st
 
 from app.run_macro_agent import CASES, DEFAULT_QUESTION, run
+from econ_mcp_server.models import structural_nk_dsge_solver
+from econ_mcp_server.provenance import verify_run_manifest
 from evals.run_eval import evaluate_case, read_cases
 
 DETAILED_BRIEFS = {
@@ -81,7 +84,7 @@ Scope and sample: Combine real GDP, real GDI, industrial production, retail sale
 Method execution details:
 1. Map each indicator to a growth channel: GDP as the expenditure-side anchor, GDI as the income-side cross-check, industrial production for production, retail sales for demand, housing starts for residential investment, and unemployment as an inverted labor signal.
 2. Convert indicators to comparable scales using z-scores or growth rates before aggregation. If frequencies differ, state how monthly indicators are aligned with quarterly GDP.
-3. Build a transparent weighted activity composite. Treat it as a bridge-model-style summary, not as a full dynamic factor model.
+3. Build a lightweight dynamic-factor nowcast with a Kalman-filter update, while retaining the transparent weighted z-score composite as the component-audit fallback.
 4. Compute the GDP-GDI growth discrepancy and explain whether the income side confirms or qualifies the expenditure-side signal.
 5. For production use, apply release-calendar discipline: only use data that were actually released by the nowcast date.
 
@@ -124,6 +127,130 @@ Robustness and limitations: Add inflation and broader financial-condition contro
 Report requirements: include the local-projection equation, estimand, identification assumptions, model diagnostics, robustness checks, and clear caveats about small-sample inference.""",
 }
 
+
+def _vega_line_chart(values: list[dict[str, object]], title: str) -> None:
+    st.vega_lite_chart(
+        {
+            "data": {"values": values},
+            "mark": {"type": "line", "point": True},
+            "encoding": {
+                "x": {"field": "horizon", "type": "quantitative"},
+                "y": {"field": "value", "type": "quantitative"},
+                "color": {"field": "series", "type": "nominal"},
+            },
+            "title": title,
+        },
+        use_container_width=True,
+    )
+
+
+def _render_qz_plane(qz_diagnostics: dict[str, object]) -> None:
+    roots = qz_diagnostics.get("generalized_eigenvalues") or []
+    finite_roots = [
+        {
+            "real": row.get("real"),
+            "imag": row.get("imag") or 0.0,
+            "classification": row.get("classification"),
+            "modulus": row.get("modulus"),
+        }
+        for row in roots
+        if isinstance(row, dict) and row.get("real") is not None
+    ]
+    circle = [
+        {"real": math.cos(2.0 * math.pi * index / 96), "imag": math.sin(2.0 * math.pi * index / 96)}
+        for index in range(97)
+    ]
+    st.vega_lite_chart(
+        {
+            "layer": [
+                {
+                    "data": {"values": circle},
+                    "mark": {"type": "line", "color": "#777", "strokeDash": [4, 4]},
+                    "encoding": {
+                        "x": {"field": "real", "type": "quantitative", "scale": {"domain": [-1.6, 1.6]}},
+                        "y": {"field": "imag", "type": "quantitative", "scale": {"domain": [-1.6, 1.6]}},
+                    },
+                },
+                {
+                    "data": {"values": finite_roots},
+                    "mark": {"type": "point", "filled": True, "size": 120},
+                    "encoding": {
+                        "x": {"field": "real", "type": "quantitative"},
+                        "y": {"field": "imag", "type": "quantitative"},
+                        "color": {"field": "classification", "type": "nominal"},
+                        "tooltip": [
+                            {"field": "classification", "type": "nominal"},
+                            {"field": "modulus", "type": "quantitative"},
+                        ],
+                    },
+                },
+            ],
+            "title": "QZ Generalized Eigenvalues",
+        },
+        use_container_width=True,
+    )
+
+
+def _render_joint_band_chart(joint_bands: dict[str, object]) -> None:
+    rows = joint_bands.get("bands") or []
+    if not rows:
+        st.info("No joint LP-IV band was estimated for this run.")
+        return
+    st.vega_lite_chart(
+        {
+            "layer": [
+                {
+                    "data": {"values": rows},
+                    "mark": {"type": "area", "opacity": 0.18, "color": "#4C78A8"},
+                    "encoding": {
+                        "x": {"field": "horizon", "type": "quantitative"},
+                        "y": {"field": "joint_lower", "type": "quantitative"},
+                        "y2": {"field": "joint_upper"},
+                    },
+                },
+                {
+                    "data": {"values": rows},
+                    "mark": {"type": "line", "point": True, "color": "#1F4E79"},
+                    "encoding": {
+                        "x": {"field": "horizon", "type": "quantitative"},
+                        "y": {"field": "beta_iv", "type": "quantitative"},
+                        "tooltip": [
+                            {"field": "horizon", "type": "quantitative"},
+                            {"field": "beta_iv", "type": "quantitative"},
+                            {"field": "joint_lower", "type": "quantitative"},
+                            {"field": "joint_upper", "type": "quantitative"},
+                        ],
+                    },
+                },
+            ],
+            "title": "LP-IV Sup-Norm Joint Confidence Band",
+        },
+        use_container_width=True,
+    )
+
+
+def _render_transmission_diagnostics(manifest: dict[str, object]) -> None:
+    local_projection = manifest.get("extra", {}).get("local_projection", {})
+    if not isinstance(local_projection, dict):
+        return
+    dsge = local_projection.get("structural_nk_dsge_solver", {})
+    if isinstance(dsge, dict) and dsge.get("irf"):
+        irf_rows = []
+        for row in dsge["irf"]:
+            irf_rows.extend(
+                [
+                    {"horizon": row["horizon"], "series": "output_gap", "value": row["output_gap"]},
+                    {"horizon": row["horizon"], "series": "inflation", "value": row["inflation"]},
+                    {"horizon": row["horizon"], "series": "nominal_rate", "value": row["nominal_rate"]},
+                ]
+            )
+        _vega_line_chart(irf_rows, "Structural NK-DSGE IRF")
+        _render_qz_plane(dsge.get("qz_diagnostics", {}))
+    joint_bands = local_projection.get("joint_confidence_bands", {})
+    if isinstance(joint_bands, dict):
+        _render_joint_band_chart(joint_bands)
+
+
 st.set_page_config(page_title="Macro AI Lab", layout="wide")
 
 st.title("Macro AI Lab")
@@ -141,6 +268,35 @@ with st.sidebar:
     )
     output_dir = st.text_input("Output directory", value="outputs")
     run_eval = st.checkbox("Run evaluation after workflow", value=True)
+    workflow_options = {}
+    if case_id == "monetary_policy_transmission_lp":
+        st.header("Transmission Panel")
+        dsge_beta = st.slider("Discount factor beta", min_value=0.90, max_value=1.05, value=0.99, step=0.01)
+        dsge_sigma = st.slider("Intertemporal elasticity sigma", min_value=0.50, max_value=3.00, value=1.00, step=0.10)
+        dsge_kappa = st.slider("NKPC slope kappa", min_value=0.02, max_value=0.50, value=0.10, step=0.01)
+        dsge_phi_pi = st.slider("Taylor inflation weight phi_pi", min_value=0.50, max_value=3.00, value=1.50, step=0.10)
+        dsge_phi_x = st.slider("Taylor output-gap weight phi_x", min_value=0.00, max_value=1.50, value=0.50, step=0.05)
+        dsge_rho_i = st.slider("Policy persistence rho_i", min_value=0.00, max_value=0.95, value=0.75, step=0.05)
+        dsge_horizons = st.slider("DSGE horizons", min_value=4, max_value=24, value=8, step=1)
+        bootstrap_replications = st.slider("Bootstrap replications", min_value=0, max_value=500, value=100, step=25)
+        bootstrap_block_length = st.number_input("Bootstrap block length", min_value=1, max_value=12, value=3, step=1)
+        workflow_options = {
+            "dsge": {
+                "beta": dsge_beta,
+                "sigma": dsge_sigma,
+                "kappa": dsge_kappa,
+                "phi_pi": dsge_phi_pi,
+                "phi_x": dsge_phi_x,
+                "rho_i": dsge_rho_i,
+                "horizons": dsge_horizons,
+            },
+            "bootstrap": {
+                "replications": bootstrap_replications,
+                "block_length": bootstrap_block_length,
+            },
+        }
+        preview = structural_nk_dsge_solver(**workflow_options["dsge"])
+        st.metric("BK QZ", preview["qz_diagnostics"].get("status", "n/a"))
 
 question = st.text_area(
     "Research brief",
@@ -163,6 +319,7 @@ if st.button("Run workflow", type="primary"):
         end="2025-12-31",
         case_id=case_id,
         strict_live=strict_live,
+        workflow_options=workflow_options,
     )
     st.success(f"Workflow complete: {result['mode']}")
 
@@ -170,8 +327,10 @@ if st.button("Run workflow", type="primary"):
     chart_path = Path(result["chart"])
     trace_path = Path(result["trace"])
     manifest_path = Path(result["manifest"])
+    run_manifest_path = Path(result["run_manifest"])
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     trace = json.loads(trace_path.read_text(encoding="utf-8"))
+    run_manifest = json.loads(run_manifest_path.read_text(encoding="utf-8"))
     plan = trace[0].get("plan", {}) if trace else {}
 
     st.subheader("Agent Decision")
@@ -184,8 +343,8 @@ if st.button("Run workflow", type="primary"):
     with st.expander("Planning trace", expanded=True):
         st.json(plan)
 
-    memo_tab, chart_tab, manifest_tab, trace_tab, eval_tab = st.tabs(
-        ["Research Report", "Chart", "Manifest", "Tool Trace", "Eval"]
+    memo_tab, chart_tab, manifest_tab, trace_tab, provenance_tab, eval_tab = st.tabs(
+        ["Research Report", "Chart", "Manifest", "Tool Trace", "Run Provenance", "Eval"]
     )
     with memo_tab:
         memo_text = memo_path.read_text(encoding="utf-8")
@@ -199,6 +358,8 @@ if st.button("Run workflow", type="primary"):
             file_name=chart_path.name,
             mime="image/svg+xml",
         )
+        if result["case_id"] == "monetary_policy_transmission_lp":
+            _render_transmission_diagnostics(manifest)
     with manifest_tab:
         st.download_button(
             "Download manifest",
@@ -215,6 +376,23 @@ if st.button("Run workflow", type="primary"):
             mime="application/json",
         )
         st.json(trace)
+    with provenance_tab:
+        verification = verify_run_manifest(run_manifest_path)
+        if verification["ok"]:
+            st.success(
+                f"Integrity verified: {verification['checked_artifacts']} artifacts, "
+                f"run {verification['run_id']}"
+            )
+        else:
+            st.error("Integrity verification failed")
+            st.json(verification["errors"])
+        st.download_button(
+            "Download run manifest",
+            run_manifest_path.read_text(encoding="utf-8"),
+            file_name=run_manifest_path.name,
+            mime="application/json",
+        )
+        st.json(run_manifest)
     with eval_tab:
         if run_eval:
             cases = {case["id"]: case for case in read_cases(Path("evals/macro_questions.jsonl"))}
